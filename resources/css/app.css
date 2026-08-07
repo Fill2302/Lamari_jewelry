@@ -1347,25 +1347,33 @@ nav {
     color: #8d857f;
 }
 .catalog-add-button {
+    position: relative;
     display: grid;
     flex: 0 0 auto;
     width: 2.5rem;
     height: 2.5rem;
     place-items: center;
     padding: 0;
-    border: 0;
-    background: transparent;
+    border: 1px solid #8f837a;
+    border-radius: 50%;
+    background: #fff;
     color: #201b18;
     cursor: pointer;
 }
 .catalog-add-button svg {
-    width: 1.55rem;
-    height: 1.55rem;
+    width: 1.35rem;
+    height: 1.35rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+.catalog-add-plus {
+    position: absolute;
+    top: 0.1rem;
+    right: 0.28rem;
+    font: 600 0.68rem/1 Inter, sans-serif;
 }
 .catalog-add-button:disabled {
     cursor: default;
@@ -3130,8 +3138,8 @@ nav {
         height: 2.25rem;
     }
     .catalog-add-button svg {
-        width: 1.4rem;
-        height: 1.4rem;
+        width: 1.2rem;
+        height: 1.2rem;
     }
     .catalog-card small {
         margin-top: 0.35rem;
