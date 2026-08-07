@@ -222,7 +222,8 @@ const sizeGuideKind = computed(() => {
 const showSizeGuide = computed(() => Boolean(p.product.size_guide_enabled && sizeGuideKind.value));
 const sizeGuideLabel = computed(() => {
   const label = p.product.size_guide_label?.trim() || '';
-  return /^Виберіть розмір:?$/iu.test(label) ? '' : label;
+  if (label) return label;
+  return sizeGuideKind.value === 'necklace' ? 'Виберіть розмір + 6 см подовжувач:' : '';
 });
 const sizeGuideContent = computed(() => ({
   necklace: {

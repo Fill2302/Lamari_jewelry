@@ -1549,14 +1549,14 @@ nav {
     border: 0 !important;
 }
 .product-size-label {
-    margin: 0 0 0.35rem;
-    color: #514943;
-    font-size: 0.78rem;
-    font-weight: 400;
+    margin: 0 0 0.45rem;
+    color: #2c2724;
+    font-size: 0.92rem;
+    font-weight: 600;
 }
 .product-size-options {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 0.65rem;
     flex-wrap: wrap;
 }
