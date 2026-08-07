@@ -1548,29 +1548,33 @@ nav {
     white-space: nowrap !important;
     border: 0 !important;
 }
-.product-size-guide {
-    margin: 0 0 0.6rem;
-    color: #514943;
-}
-.product-size-guide p {
+.product-size-label {
     margin: 0 0 0.35rem;
+    color: #514943;
     font-size: 0.78rem;
     font-weight: 400;
 }
-.product-size-guide button {
+.product-size-options {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+.product-size-guide {
+    flex: 0 0 auto;
     padding: 0;
     border: 0;
     border-bottom: 1px solid currentColor;
     background: transparent;
     color: #6d645e;
-    font: 500 0.86rem/1.35 Inter, sans-serif;
+    font: 500 0.72rem/1.25 Inter, sans-serif;
     cursor: pointer;
 }
 .variant-pills {
     display: flex;
     gap: 0.5rem;
     flex-wrap: wrap;
-    margin-top: 0.6rem;
+    margin-top: 0;
 }
 .variant-pills button {
     background: transparent;

@@ -309,12 +309,12 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
           <del v-if="compareAtPrice">{{ (compareAtPrice / 100).toLocaleString('uk-UA') }} ₴</del>
           <span>{{ (currentPrice / 100).toLocaleString('uk-UA') }} ₴</span>
         </p>
-        <div v-if="showSizeGuide" class="product-size-guide">
-          <p v-if="sizeGuideLabel">{{ sizeGuideLabel }}</p>
-          <button type="button" @click="sizeGuideOpen = true">Як визначити розмір</button>
-        </div>
+        <p v-if="showSizeGuide && sizeGuideLabel" class="product-size-label">{{ sizeGuideLabel }}</p>
         <span v-if="showVariantSelector" class="visually-hidden">Оберіть розмір</span>
-        <div v-if="showVariantSelector" class="variant-pills" :class="{ 'variant-pills--round': ['necklace', 'ring'].includes(sizeGuideKind) }"><button v-for="v in product.variants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
+        <div v-if="showVariantSelector" class="product-size-options">
+          <div class="variant-pills" :class="{ 'variant-pills--round': ['necklace', 'ring'].includes(sizeGuideKind) }"><button v-for="v in product.variants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
+          <button v-if="showSizeGuide" type="button" class="product-size-guide" @click="sizeGuideOpen = true">Як визначити розмір</button>
+        </div>
         <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected">Додати в кошик</button>
         <div class="product-benefits"><span>Безкоштовне брендоване пакування</span><span>Відправлення 1–2 робочі дні</span></div>
         <section v-if="recommendedProducts.length" class="complete-look" aria-labelledby="complete-look-title">
