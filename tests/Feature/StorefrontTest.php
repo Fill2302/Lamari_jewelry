@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\HomepageSetting;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -29,6 +30,7 @@ class StorefrontTest extends TestCase
                 ->where('productCardSetting.delivery_payment_title', 'Доставка та оплата')
                 ->where('productCardSetting.tarnish_question', 'Чи темніють прикраси?'));
         $this->assertDatabaseHas('product_media', ['type' => 'image', 'is_active' => true]);
+        $this->assertSame('https://www.instagram.com/lamari_jewelry/', HomepageSetting::firstOrFail()->instagram_url);
         $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
         $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /*?*');
     }

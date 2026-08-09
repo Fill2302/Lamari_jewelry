@@ -5,6 +5,7 @@ import StoreLayout from '../Layouts/StoreLayout.vue';
 
 const props = defineProps<{ categories: any[], newProducts:any[], hitProducts:any[], homepage:any }>();
 
+const instagramUrl = 'https://www.instagram.com/lamari_jewelry/';
 const openFaq = ref<number | null>(null);
 const asset = (url:string) => url?.startsWith('http') ? url : `/storage/${url}`;
 const pageAsset = (url:string) => !url ? '' : (url.startsWith('http') || url.startsWith('/')) ? url : `/storage/${url}`;
@@ -105,9 +106,11 @@ const faqs = computed(() => (props.homepage?.faq_items || []).map((item:any) => 
       <h2>{{ homepage?.instagram_title || 'Ви і Lamari Jewelry' }}</h2>
       <p>{{ homepage?.instagram_text }}</p>
       <div class="instagram-gallery">
-        <img v-for="(image,index) in (homepage?.instagram_images || [])" :key="image" :src="pageAsset(image)" :alt="`Відгук клієнтки Lamari ${index + 1}`" loading="lazy">
+        <a v-for="(image,index) in (homepage?.instagram_images || [])" :key="image" :href="instagramUrl" target="_blank" rel="noopener" aria-label="Відкрити Instagram Lamari Jewelry">
+          <img :src="pageAsset(image)" :alt="`Відгук клієнтки Lamari ${index + 1}`" loading="lazy">
+        </a>
       </div>
-      <a class="instagram-button" :href="homepage?.instagram_url || 'https://www.instagram.com/lamari.jewelry/'" target="_blank" rel="noopener">Наш Instagram</a>
+      <a class="instagram-button" :href="instagramUrl" target="_blank" rel="noopener">Наш Instagram</a>
     </section>
   </StoreLayout>
 </template>

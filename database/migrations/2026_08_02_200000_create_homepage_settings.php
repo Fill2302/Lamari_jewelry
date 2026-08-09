@@ -60,7 +60,7 @@ return new class extends Migration
             ], JSON_UNESCAPED_UNICODE),
             'instagram_title' => 'Ви і Lamari Jewelry',
             'instagram_text' => 'Діліться своїми образами, відзначайте нас у Instagram, і ми із задоволенням додамо ваші фото',
-            'instagram_url' => 'https://www.instagram.com/lamari.jewelry/',
+            'instagram_url' => 'https://www.instagram.com/lamari_jewelry/',
             'instagram_images' => json_encode(array_map(fn ($n) => "/images/home/instagram/insta{$n}.png", range(1, 6))),
             'created_at' => now(),
             'updated_at' => now(),

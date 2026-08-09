@@ -223,10 +223,14 @@ body {
     scroll-snap-type: x mandatory;
     padding-bottom: 1rem;
 }
+.instagram-gallery a {
+    display: block;
+    scroll-snap-align: center;
+}
 .instagram-gallery img {
+    display: block;
     width: 100%;
     border-radius: 14px;
-    scroll-snap-align: center;
 }
 .instagram-button {
     display: inline-block;
