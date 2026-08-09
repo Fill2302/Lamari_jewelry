@@ -108,21 +108,23 @@ class CheckoutTest extends TestCase
         $this->assertSame(0, $v->fresh()->stock_reserved);
     }
 
-    public function test_cash_on_delivery_order_skips_online_payment(): void
+    public function test_cash_on_delivery_is_rejected_without_reserving_stock(): void
     {
         $v = $this->variant();
 
-        [$order, $checkout] = $this->app->make(CheckoutService::class)->create(
-            ['customer_name' => 'Filip', 'email' => 'f@example.com', 'phone' => '+380000000000', 'shipping_address' => ['city' => 'Kyiv']],
-            [['variant' => $v, 'quantity' => 1]],
-            'cash_on_delivery',
-        );
+        try {
+            $this->app->make(CheckoutService::class)->create(
+                ['customer_name' => 'Filip', 'email' => 'f@example.com', 'phone' => '+380000000000', 'shipping_address' => ['city' => 'Kyiv']],
+                [['variant' => $v, 'quantity' => 1]],
+                'cash_on_delivery',
+            );
+            $this->fail('Cash on delivery should not be accepted.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Unsupported payment method.', $exception->getMessage());
+        }
 
-        $this->assertSame('cash_on_delivery', $order->payment_method);
-        $this->assertSame('cash_on_delivery', $order->payment_status);
-        $this->assertSame('confirmed', $order->status);
-        $this->assertCount(0, $order->payments);
-        $this->assertSame(route('orders.thank-you', $order), $checkout['checkout_url']);
+        $this->assertSame(0, $v->fresh()->stock_reserved);
+        $this->assertDatabaseCount('orders', 0);
     }
 
     public function test_wayforpay_deposit_charges_150_and_keeps_remaining_cod_amount(): void

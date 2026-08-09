@@ -235,10 +235,6 @@ function submit() {
               <input v-model="form.payment_method" type="radio" value="online" />
               <span><strong>Онлайн-оплата</strong><small>Оплата карткою, Apple Pay або Google Pay</small></span>
             </label>
-            <label :class="{ selected: form.payment_method === 'cash_on_delivery' }">
-              <input v-model="form.payment_method" type="radio" value="cash_on_delivery" />
-              <span><strong>Оплата при отриманні</strong><small>Післяплата у відділенні Нової пошти</small></span>
-            </label>
             <label :class="{ selected: form.payment_method === 'wayforpay_deposit', disabled: amountDue <= 15000 }">
               <input v-model="form.payment_method" type="radio" value="wayforpay_deposit" :disabled="amountDue <= 15000" />
               <span><strong>Передплата 150 грн</strong><small>150 грн зараз, решта — післяплатою у Новій пошті</small></span>

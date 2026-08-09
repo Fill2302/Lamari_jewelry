@@ -24,6 +24,10 @@ class CheckoutService
 
     public function create(array $customer, array $cart, string $paymentMethod = 'online', string $promoCode = ''): array
     {
+        if (! in_array($paymentMethod, ['online', 'wayforpay_deposit'], true)) {
+            throw new RuntimeException('Unsupported payment method.');
+        }
+
         [$order, $payment] = DB::transaction(function () use ($customer, $cart, $paymentMethod, $promoCode) {
             if (! $cart) {
                 throw new RuntimeException('Cart is empty.');
@@ -61,23 +65,18 @@ class CheckoutService
                 ? $mixedDestination
                 : ($destinations->contains('privat') ? 'privat' : ($destinations->contains('mono') ? 'mono' : 'unassigned'));
             $merchant = $this->selector->select($amountDue);
-            $cashOnDelivery = $paymentMethod === 'cash_on_delivery';
             $deposit = $paymentMethod === 'wayforpay_deposit';
             if ($deposit && $amountDue <= 15000) {
                 throw new RuntimeException('Deposit payment requires an order total above 150 UAH.');
             }
             $number = (string) DB::table('order_number_sequences')->insertGetId(['created_at' => now()]);
-            $order = Order::create([...$customer, 'number' => $number, 'merchant_account_id' => $merchant->id, 'legal_entity_id' => $merchant->legal_entity_id, 'payment_method' => $paymentMethod, 'payment_destination' => $paymentDestination, 'status' => $cashOnDelivery ? 'confirmed' : 'pending_payment', 'payment_status' => $cashOnDelivery ? 'cash_on_delivery' : 'pending', 'promo_code_id' => $promo?->id, 'subtotal_amount' => $total, 'discount_amount' => $promoDiscount, 'total_amount' => $amountDue, 'prepaid_amount' => 0, 'cod_amount' => $deposit ? $amountDue - 15000 : ($cashOnDelivery ? $amountDue : 0), 'currency' => 'UAH']);
+            $order = Order::create([...$customer, 'number' => $number, 'merchant_account_id' => $merchant->id, 'legal_entity_id' => $merchant->legal_entity_id, 'payment_method' => $paymentMethod, 'payment_destination' => $paymentDestination, 'status' => 'pending_payment', 'payment_status' => 'pending', 'promo_code_id' => $promo?->id, 'subtotal_amount' => $total, 'discount_amount' => $promoDiscount, 'total_amount' => $amountDue, 'prepaid_amount' => 0, 'cod_amount' => $deposit ? $amountDue - 15000 : 0, 'currency' => 'UAH']);
             if ($promo) {
                 $promo->increment('used_count');
             }
             foreach ($resolved as [$v,$q,$itemTotal]) {
                 $price = (int) round($itemTotal / $q);
                 $order->items()->create(['product_variant_id' => $v->id, 'sku' => $v->sku, 'name' => $v->product->name.' — '.$v->name, 'payment_destination' => $v->product->payment_destination ?? 'unassigned', 'quantity' => $q, 'unit_price_amount' => $price, 'total_amount' => $itemTotal]);
-            }
-
-            if ($cashOnDelivery) {
-                return [$order, null];
             }
 
             $provider = $deposit ? $this->wayForPay : $this->provider;
