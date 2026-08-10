@@ -174,6 +174,7 @@ Route::get('/information/{slug}', function (string $slug) {
 })->name('information.show');
 Route::get('/cart', [CartController::class, 'show'])->name('cart.show');
 Route::post('/cart/{variant}', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/{variant}/bundle', [CartController::class, 'addBundle'])->name('cart.bundle');
 Route::put('/cart/{variant}', [CartController::class, 'update'])->name('cart.update');
 Route::put('/cart/{variant}/variant', [CartController::class, 'changeVariant'])->name('cart.variant');
 Route::delete('/cart/{variant}', [CartController::class, 'remove'])->name('cart.remove');

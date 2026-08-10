@@ -2,7 +2,9 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { Head, useForm, Link, router } from '@inertiajs/vue3';
 import StoreLayout from '../Layouts/StoreLayout.vue';
-const p = defineProps<{ product: any, recommendedProducts: any[], productCardSetting?: any }>();
+const p = defineProps<{ product: any, recommendedProducts: any[], bundleProducts: any[], productCardSetting?: any }>();
+const monoInstallmentsIcon = '/images/payment/mono-installments.svg';
+const privatInstallmentsIcon = '/images/payment/privat-installments.svg';
 const selected = ref(p.product.variants[0]?.id);
 const showVariantSelector = computed(() => !(
   p.product.variants.length === 1
@@ -167,6 +169,22 @@ const displaySku = (variant:any) => /^\d+\s*см$/iu.test(variant?.name || '')
 const productSku = computed(() => displaySku(p.product.variants[0]));
 const compareAtPrice = computed(() => Number(selectedVariant.value?.discount_percentage ? selectedVariant.value.original_price_amount : p.product.compare_at_price_amount || 0));
 const currentPrice = computed(() => Number(selectedVariant.value?.effective_price_amount ?? selectedVariant.value?.price_amount ?? 0));
+const installmentCount = ref(4);
+const installmentPrice = computed(() => Math.ceil(currentPrice.value / installmentCount.value / 100) * 100);
+const bundleItems = computed(() => [p.product, ...p.bundleProducts]);
+const bundleOriginalTotal = computed(() => bundleItems.value.reduce((sum: number, item: any) => {
+  if (item.id === p.product.id) return sum + currentPrice.value;
+  return sum + relatedPrice(item);
+}, 0));
+const bundleDiscount = computed(() => Math.min(100, Math.max(0, Number(p.product.bundle_discount_percentage || 0))));
+const bundleTotal = computed(() => Math.round(bundleOriginalTotal.value * (100 - bundleDiscount.value) / 100));
+const bundleSaving = computed(() => bundleOriginalTotal.value - bundleTotal.value);
+const addBundle = () => {
+  const relatedVariantIds = p.bundleProducts.map((item: any) => relatedVariant(item)?.id).filter(Boolean);
+  if (selected.value && relatedVariantIds.length === p.bundleProducts.length) {
+    router.post(`/cart/${selected.value}/bundle`, { related_variant_ids: relatedVariantIds }, { preserveScroll: true });
+  }
+};
 const discountLabel = computed(() => {
   if (!compareAtPrice.value || !currentPrice.value || compareAtPrice.value <= currentPrice.value) return '';
   const catalogLabel = p.product.catalog_badges?.find((badge: any) => badge.type === 'sale')?.label;
@@ -309,6 +327,14 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
           <del v-if="compareAtPrice">{{ (compareAtPrice / 100).toLocaleString('uk-UA') }} ₴</del>
           <span>{{ (currentPrice / 100).toLocaleString('uk-UA') }} ₴</span>
         </p>
+        <div class="installment-box">
+          <span>від <b>{{ (installmentPrice / 100).toLocaleString('uk-UA') }} ₴</b> / міс</span>
+          <select v-model.number="installmentCount" aria-label="Кількість платежів">
+            <option :value="3">3 платежі</option>
+            <option :value="4">4 платежі</option>
+          </select>
+          <div class="installment-banks" aria-label="Доступні банки"><img :src="monoInstallmentsIcon" alt="monobank — Покупка частинами"><img :src="privatInstallmentsIcon" alt="ПриватБанк — Оплата частинами"></div>
+        </div>
         <div v-if="showSizeGuide" class="product-size-heading">
           <p class="product-size-label">{{ sizeGuideLabel }}</p>
           <button type="button" class="product-size-guide" @click="sizeGuideOpen = true">Як визначити розмір</button>
@@ -317,8 +343,24 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
         <div v-if="showVariantSelector" class="product-size-options">
           <div class="variant-pills" :class="{ 'variant-pills--round': ['necklace', 'ring'].includes(sizeGuideKind) }"><button v-for="v in product.variants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
         </div>
-        <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected">Додати в кошик</button>
-        <div class="product-benefits"><span>Безкоштовне брендоване пакування</span><span>Відправлення 1–2 робочі дні</span></div>
+        <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected">Оформити замовлення</button>
+        <div class="product-benefits">
+          <span class="benefit-package"><b>Подарункове пакування</b><small>Безкоштовно</small></span>
+          <span class="benefit-delivery"><b>Швидка доставка</b><small>Відправлення 1–2 дні</small></span>
+          <span class="benefit-warranty"><b>Гарантія 1 місяць</b><small>На всі вироби</small></span>
+        </div>
+        <section v-if="bundleProducts.length" class="bundle-box" aria-labelledby="bundle-title">
+          <div class="bundle-heading"><div><h2 id="bundle-title">Разом дешевше</h2><p>Купуй комплектом та отримай знижку</p></div><span>-{{ bundleDiscount }}%</span></div>
+          <div class="bundle-content">
+            <div class="bundle-products">
+              <template v-for="(item, index) in bundleItems" :key="item.id">
+                <article><img :src="item.id === product.id ? asset(media.find((entry:any) => entry.type === 'image')?.url || product.image_url) : relatedImage(item)" :alt="item.name"><p>{{ item.name }}</p><b>{{ ((item.id === product.id ? currentPrice : relatedPrice(item)) / 100).toLocaleString('uk-UA') }} ₴</b></article>
+                <span v-if="index < bundleItems.length - 1" class="bundle-plus">+</span>
+              </template>
+            </div>
+            <div class="bundle-summary"><div><del>{{ (bundleOriginalTotal / 100).toLocaleString('uk-UA') }} ₴</del><small>Вигода {{ (bundleSaving / 100).toLocaleString('uk-UA') }} ₴</small><strong>{{ (bundleTotal / 100).toLocaleString('uk-UA') }} ₴</strong></div><button type="button" @click="addBundle">Замовити комплект</button></div>
+          </div>
+        </section>
         <section v-if="recommendedProducts.length" class="complete-look" aria-labelledby="complete-look-title">
           <h2 id="complete-look-title">Доповнити образ</h2>
           <div class="complete-look-grid">

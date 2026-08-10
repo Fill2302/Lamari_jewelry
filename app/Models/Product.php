@@ -85,4 +85,14 @@ class Product extends Model
             'related_product_id'
         )->withPivot(['type', 'position'])->orderByPivot('position');
     }
+
+    public function bundleProducts(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Product::class,
+            'product_relations',
+            'product_id',
+            'related_product_id'
+        )->withPivotValue('type', 'cheaper_together')->withPivot('position')->orderByPivot('position');
+    }
 }

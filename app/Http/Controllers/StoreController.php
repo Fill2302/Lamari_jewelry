@@ -298,9 +298,18 @@ class StoreController extends Controller
             ->with(['variants', 'media'])
             ->get();
 
+        $bundleProducts = $product->bundleProducts()
+            ->where('products.is_active', true)
+            ->whereHas('variants', fn ($variants) => $variants
+                ->where('is_active', true)
+                ->whereColumn('stock_on_hand', '>', 'stock_reserved'))
+            ->with(['variants', 'media'])
+            ->get();
+
         return Inertia::render('Product', [
             'product' => $product,
             'recommendedProducts' => $recommendedProducts,
+            'bundleProducts' => $bundleProducts,
             'productCardSetting' => ProductCardSetting::query()->first(),
         ]);
     }

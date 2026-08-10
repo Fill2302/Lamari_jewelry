@@ -94,6 +94,22 @@ class ProductForm
                 Textarea::make('delivery_payment_text')
                     ->label('Доставка та оплата')
                     ->columnSpanFull(),
+                Select::make('bundleProducts')
+                    ->label('Товари для блоку «Разом дешевше»')
+                    ->relationship('bundleProducts', 'name', fn ($query, $record) => $query->when($record, fn ($q) => $q->whereKeyNot($record->getKey())))
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->helperText('Виберіть товари, які показуватимуться комплектом у картці цього товару.')
+                    ->columnSpanFull(),
+                TextInput::make('bundle_discount_percentage')
+                    ->label('Знижка на комплект')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(100)
+                    ->default(10)
+                    ->suffix('%'),
                 Repeater::make('media')
                     ->label('Галерея товару')
                     ->helperText('Перетягуйте елементи за маркер або використовуйте стрілки. Перший елемент буде обкладинкою товару.')
