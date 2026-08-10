@@ -1821,11 +1821,15 @@ nav {
   .bundle-summary small { font-size: 0.57rem; }
   .bundle-summary strong { font-size: 1.18rem; line-height: 1; }
   .bundle-summary button {
-    width: calc(100% - 0.55rem);
+    align-self: center;
+    width: 78px;
+    max-width: 100%;
+    min-height: 30px;
     margin: 0 auto;
-    padding: 0.5rem 0.3rem;
-    font-size: 0.55rem;
-    line-height: 1.2;
+    padding: 0.35rem 0.25rem;
+    font-size: 0.5rem;
+    line-height: 1.15;
+    transform: translateX(-0.306rem);
   }
   .buy-panel .complete-look {
     margin: 0 0 1.6rem;
