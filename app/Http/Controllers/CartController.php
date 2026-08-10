@@ -26,10 +26,40 @@ class CartController extends Controller
         return back()->with(['success' => 'Прикрасу додано до кошика.', 'cartOpen' => true]);
     }
 
+    public function addBundle(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse
+    {
+        $data = $request->validate([
+            'related_variant_ids' => 'required|array|min:1',
+            'related_variant_ids.*' => 'integer|distinct|exists:product_variants,id',
+        ]);
+        $relatedVariants = ProductVariant::query()->with('product')->whereIn('id', $data['related_variant_ids'])->get();
+        $allowedProductIds = $variant->product->bundleProducts()->pluck('products.id');
+
+        abort_unless(
+            $relatedVariants->count() === count($data['related_variant_ids'])
+            && $relatedVariants->every(fn (ProductVariant $item): bool => $allowedProductIds->contains($item->product_id)),
+            422,
+            'Склад комплекту не відповідає налаштуванням товару.'
+        );
+
+        $cart->addBundle($variant, $relatedVariants, (int) $variant->product->bundle_discount_percentage);
+
+        return back()->with(['success' => 'Комплект додано до кошика.', 'cartOpen' => true]);
+    }
+
     public function update(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse
     {
-        $data = $request->validate(['quantity' => 'required|integer|min:0|max:10']);
+        $data = $request->validate([
+            'quantity' => 'required|integer|min:0|max:10',
+            'cart_open' => 'sometimes|boolean',
+        ]);
         $cart->update($variant, $data['quantity']);
+
+        if (array_key_exists('cart_open', $request->all()) && in_array($request->input('cart_open'), [false, 0, '0', 'false'], true)) {
+            $request->session()->put('cartOpen', false);
+
+            return back();
+        }
 
         return back()->with('cartOpen', true);
     }

@@ -10,6 +10,71 @@ use Tests\TestCase;
 
 class StorefrontTest extends TestCase
 {
+    public function test_homepage_categories_match_the_first_four_products_in_category_catalog_order(): void
+    {
+        $category = Category::create([
+            'name' => 'Кольє',
+            'slug' => 'homepage-necklaces',
+            'is_active' => true,
+            'show_on_home' => true,
+        ]);
+
+        $products = collect(range(1, 6))->map(fn (int $position) => Product::create([
+            'category_id' => $category->id,
+            'name' => "Кольє {$position}",
+            'slug' => "homepage-necklace-{$position}",
+            'description' => '',
+            'is_active' => true,
+            'category_position' => 1000,
+        ]));
+        $products->last()->update(['is_active' => false]);
+
+        $category->memberProducts()->sync([
+            $products[0]->id => ['position' => 3],
+            $products[1]->id => ['position' => 1],
+            $products[2]->id => ['position' => 1],
+            $products[3]->id => ['position' => 2],
+            $products[4]->id => ['position' => 4],
+            $products[5]->id => ['position' => 0],
+        ]);
+
+        $expected = [$products[2]->id, $products[1]->id, $products[3]->id, $products[0]->id];
+
+        $secondCategory = Category::create([
+            'name' => 'Сережки',
+            'slug' => 'homepage-earrings',
+            'is_active' => true,
+            'show_on_home' => true,
+        ]);
+        $secondProducts = collect(range(1, 4))->map(fn (int $position) => Product::create([
+            'category_id' => $secondCategory->id,
+            'name' => "Сережки {$position}",
+            'slug' => "homepage-earrings-{$position}",
+            'description' => '',
+            'is_active' => true,
+            'category_position' => $position,
+        ]));
+        $secondCategory->memberProducts()->sync($secondProducts
+            ->mapWithKeys(fn (Product $product, int $index) => [$product->id => ['position' => $index + 1]])
+            ->all());
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('categories.0.member_products', 4)
+                ->where('categories.0.member_products', fn ($items) => $items
+                    ->pluck('id')->all() === $expected)
+                ->has('categories.1.member_products', 4)
+                ->where('categories.1.member_products', fn ($items) => $items
+                    ->pluck('id')->all() === $secondProducts->pluck('id')->all()));
+
+        $this->get("/categories/{$category->slug}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('products', fn ($items) => $items
+                    ->take(4)->pluck('id')->all() === $expected));
+    }
+
     use RefreshDatabase;
 
     public function test_seeded_storefront_and_seo_endpoints_work(): void

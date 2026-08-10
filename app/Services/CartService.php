@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ProductVariant;
+use Illuminate\Support\Collection;
 use Illuminate\Contracts\Session\Session;
 
 class CartService
@@ -15,6 +16,19 @@ class CartService
         $current = $c[$v->id]['quantity'] ?? 0;
         $c[$v->id] = ['quantity' => min($current + $q, $v->available_stock)];
         $this->session->put('cart', $c);
+    }
+
+    public function addBundle(ProductVariant $primary, Collection $related, int $percentage): void
+    {
+        $variantIds = collect([$primary->id])->merge($related->pluck('id'))->map(fn ($id): int => (int) $id)->all();
+        foreach ($variantIds as $variantId) {
+            $variant = $variantId === $primary->id ? $primary : $related->firstWhere('id', $variantId);
+            $this->add($variant, 1);
+        }
+
+        $bundles = $this->session->get('cart_bundles', []);
+        $bundles[] = ['variant_ids' => $variantIds, 'percentage' => min(100, max(0, $percentage))];
+        $this->session->put('cart_bundles', $bundles);
     }
 
     public function remove(int $id): void
@@ -60,6 +74,15 @@ class CartService
             $variants,
             collect($c)->mapWithKeys(fn (array $item, int|string $id): array => [(int) $id => (int) $item['quantity']])->all(),
         );
+        foreach ($this->session->get('cart_bundles', []) as $bundle) {
+            $valid = collect($bundle['variant_ids'] ?? [])->every(fn ($id): bool => isset($c[$id]) && $c[$id]['quantity'] > 0);
+            if (! $valid) {
+                continue;
+            }
+            foreach ($bundle['variant_ids'] as $variantId) {
+                $percentages[$variantId][0] = max($percentages[$variantId][0] ?? 0, (int) $bundle['percentage']);
+            }
+        }
 
         return $variants->map(function ($variant) use ($c, $percentages) {
             $quantity = $c[$variant->id]['quantity'];
@@ -83,5 +106,6 @@ class CartService
     public function clear(): void
     {
         $this->session->forget('cart');
+        $this->session->forget('cart_bundles');
     }
 }

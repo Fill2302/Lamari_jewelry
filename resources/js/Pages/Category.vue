@@ -301,7 +301,6 @@ watch(catalogColumns, (columns) => {
             </div>
           </div>
           <h3>{{product.name}}</h3>
-          <p class="catalog-price"><del v-if="originalPrice(product)">{{(originalPrice(product)/100).toLocaleString('uk-UA')}} ₴</del><span>{{(price(product)/100).toLocaleString('uk-UA')}} ₴</span></p>
         </Link>
         <button
           type="button"
@@ -312,12 +311,16 @@ watch(catalogColumns, (columns) => {
         >
           <svg viewBox="0 0 24 24"><path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
         </button>
-        <button
-          type="button"
-          class="catalog-add-button"
-          :disabled="!availableVariant(product) || addingProduct === product.id"
-          @click="addToCart(product)"
-        >{{ availableVariant(product) ? (addingProduct === product.id ? 'Додаємо…' : 'Додати в кошик') : 'Немає в наявності' }}</button>
+        <div class="catalog-card-meta">
+          <Link :href="`/products/${product.slug}`" class="catalog-price" @click="openProduct($event, product)"><del v-if="originalPrice(product)">{{(originalPrice(product)/100).toLocaleString('uk-UA')}} ₴</del><span>{{(price(product)/100).toLocaleString('uk-UA')}} ₴</span></Link>
+          <button
+            type="button"
+            class="catalog-add-button"
+            :disabled="!availableVariant(product) || addingProduct === product.id"
+            :aria-label="!availableVariant(product) ? 'Немає в наявності' : (addingProduct === product.id ? 'Додаємо в кошик' : 'Додати в кошик')"
+            @click="addToCart(product)"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg><span class="catalog-add-plus" aria-hidden="true">+</span></button>
+        </div>
       </article>
     </section>
     <nav v-if="pagination && pagination.lastPage > 1" class="catalog-pagination" aria-label="Сторінки каталогу">
