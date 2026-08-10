@@ -1845,10 +1845,45 @@ nav {
   }
   .buy-panel .complete-look-card p {
     margin: 0.25rem 0 0;
-    font-size: 0.62rem;
+    font-size: 0.58rem;
     font-weight: 600;
   }
-  .buy-panel .complete-look-add { display: none; }
+  .buy-panel .complete-look-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+  }
+  .buy-panel .complete-look-add {
+    position: relative;
+    display: grid;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #9a8f87;
+    border-radius: 50%;
+    background: #fff;
+    color: #211b18;
+  }
+  .buy-panel .complete-look-add svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .buy-panel .complete-look-add span {
+    position: absolute;
+    top: 1px;
+    right: 3px;
+    font-size: 7px;
+    font-weight: 700;
+    line-height: 1;
+  }
 }
 .complete-look {
     margin: 2rem 0;
@@ -1923,17 +1958,29 @@ nav {
     color: #655d57;
     font-size: 0.85rem;
 }
+.complete-look-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+.complete-look-meta p { margin-bottom: 0; }
 .complete-look-add {
-    width: 100%;
-    padding: 0.7rem 0.35rem;
-    border: 0;
-    background: #b59b87;
-    color: #fff;
-    font: inherit;
-    font-size: 0.72rem;
-    text-transform: uppercase;
+    position: relative;
+    display: grid;
+    flex: 0 0 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #8f837a;
+    border-radius: 50%;
+    background: #fff;
+    color: #211b18;
     cursor: pointer;
 }
+.complete-look-add svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.complete-look-add span { position: absolute; top: 0.15rem; right: 0.28rem; font-size: 0.58rem; font-weight: 700; line-height: 1; }
 .buy-panel details {
     border-top: 1px solid #d6cdc4;
     padding: 1rem 0;

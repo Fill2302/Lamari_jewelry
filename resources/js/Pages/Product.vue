@@ -372,8 +372,13 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
                 </button>
               </div>
               <Link :href="`/products/${item.slug}`" class="complete-look-name">{{ item.name }}</Link>
-              <p>{{ (relatedPrice(item) / 100).toLocaleString('uk-UA') }} ₴</p>
-              <button type="button" class="complete-look-add" :disabled="!relatedVariant(item)" @click="addRelated(item)">Додати в кошик</button>
+              <div class="complete-look-meta">
+                <p>{{ (relatedPrice(item) / 100).toLocaleString('uk-UA') }} ₴</p>
+                <button type="button" class="complete-look-add" :disabled="!relatedVariant(item)" aria-label="Додати в кошик" @click="addRelated(item)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+                  <span aria-hidden="true">+</span>
+                </button>
+              </div>
             </article>
           </div>
         </section>
