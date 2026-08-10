@@ -1804,7 +1804,15 @@ nav {
   .bundle-products { gap: 0.25rem; }
   .bundle-products article { flex-basis: 54px; }
   .bundle-products img { border-radius: 8px; }
-  .bundle-products p { margin: 0.35rem 0 0.25rem; font-size: 0.54rem; line-height: 1.25; }
+  .bundle-products p {
+    min-height: 0;
+    margin: 0.35rem 0 0.25rem;
+    overflow: hidden;
+    font-size: 0.54rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .bundle-products b { font-size: 0.62rem; }
   .bundle-plus { color: #756a63; font-size: 0.78rem; }
   .bundle-summary { padding-left: 0.55rem; border-left-color: #e8dfda; }
@@ -1840,16 +1848,15 @@ nav {
   }
   .buy-panel .complete-look-image button { display: none; }
   .buy-panel .complete-look-name {
-    display: -webkit-box;
-    min-height: 3.75em;
+    display: block;
+    min-height: 1.25em;
     margin-top: 0.4rem;
     overflow: hidden;
     font-size: 0.58rem;
     line-height: 1.25;
     text-align: left;
-    white-space: normal;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .buy-panel .complete-look-card p {
     margin: 0.25rem 0 0;
