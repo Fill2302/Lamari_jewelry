@@ -34,7 +34,7 @@ class ProductsTable
                     ->label('Артикул')
                     ->getStateUsing(fn ($record): string => $record->variants
                         ->pluck('sku')
-                        ->map(fn (string $sku): string => preg_replace('/-\d+$/', '', $sku))
+                        ->map(fn (string $sku): string => preg_replace('/-\d+(?:[.,]\d+)?$/u', '', $sku) ?: $sku)
                         ->unique()
                         ->implode(', '))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query

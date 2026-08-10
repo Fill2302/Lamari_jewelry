@@ -1844,7 +1844,7 @@ nav {
   .buy-panel .complete-look-card {
     display: flex;
     flex-direction: column;
-    flex-basis: calc((100% - 1.35rem) / 4);
+    flex-basis: calc((100% - 0.9rem) * 0.375);
   }
   .buy-panel .complete-look-image {
     aspect-ratio: 4 / 3;

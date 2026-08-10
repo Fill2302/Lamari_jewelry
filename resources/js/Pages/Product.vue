@@ -163,9 +163,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateStickyBuy);
 });
 const selectedVariant = computed(() => p.product.variants.find((v: any) => v.id === selected.value));
-const displaySku = (variant:any) => /^\d+\s*см$/iu.test(variant?.name || '')
-  ? String(variant?.sku || '').replace(/-\d+$/u, '')
-  : String(variant?.sku || '');
+const displaySku = (variant:any) => String(variant?.sku || '').replace(/-\d+(?:[.,]\d+)?$/u, '');
 const productSku = computed(() => displaySku(p.product.variants[0]));
 const compareAtPrice = computed(() => Number(selectedVariant.value?.discount_percentage ? selectedVariant.value.original_price_amount : p.product.compare_at_price_amount || 0));
 const currentPrice = computed(() => Number(selectedVariant.value?.effective_price_amount ?? selectedVariant.value?.price_amount ?? 0));

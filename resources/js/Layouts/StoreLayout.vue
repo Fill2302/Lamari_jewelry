@@ -50,9 +50,7 @@ const money = (amount: number) => (amount / 100).toLocaleString('uk-UA');
 const cartDiscount = () => page.props.cartPreview.items.reduce((sum:number, item:any) => sum + (item.discount_total || 0), 0);
 const asset = (url?: string) => !url ? '' : url.startsWith('http') ? url : `/storage/${url}`;
 const itemImage = (item: any) => asset(item.variant.product.media?.find((m:any) => m.type === 'image')?.url || item.variant.product.image_url);
-const displaySku = (variant:any) => /^\d+\s*см$/iu.test(variant?.name || '')
-  ? String(variant?.sku || '').replace(/-\d+$/u, '')
-  : String(variant?.sku || '');
+const displaySku = (variant:any) => String(variant?.sku || '').replace(/-\d+(?:[.,]\d+)?$/u, '');
 const setQuantity = (item:any, quantity:number) => router.put(`/cart/${item.variant.id}`, { quantity }, { preserveScroll: true });
 const setVariant = (item:any, variantId:number) => router.put(`/cart/${item.variant.id}/variant`, { variant_id: variantId }, { preserveScroll: true });
 const remove = (item:any) => router.delete(`/cart/${item.variant.id}`, { preserveScroll: true });
