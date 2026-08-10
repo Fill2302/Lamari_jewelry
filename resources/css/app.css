@@ -1637,6 +1637,8 @@ nav {
     background: #3b241b;
     color: white;
 }
+.product-letter-options { margin-top: 1rem; }
+.product-letter-label { margin: 0 0 0.5rem; font-weight: 600; }
 .buy {
     width: 100%;
     min-height: 56px;

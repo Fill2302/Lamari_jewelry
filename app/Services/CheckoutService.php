@@ -38,7 +38,7 @@ class CheckoutService
                 if ($q < 1 || $v->available_stock < $q) {
                     throw new RuntimeException("Insufficient stock for {$v->sku}.");
                 }$v->increment('stock_reserved', $q);
-                $resolved[] = [$v, $q];
+                $resolved[] = [$v, $q, $item['letter'] ?? null];
             }
 
             /** @var Collection<int, ProductVariant> $variants */
@@ -46,12 +46,12 @@ class CheckoutService
             $quantities = collect($resolved)->mapWithKeys(fn (array $item): array => [$item[0]->id => $item[1]])->all();
             $percentages = app(DiscountService::class)->percentagesForCart($variants, $quantities);
             $resolved = collect($resolved)->map(function (array $item) use ($percentages): array {
-                [$variant, $quantity] = $item;
+                [$variant, $quantity, $letter] = $item;
                 $itemTotal = collect($percentages[$variant->id] ?? array_fill(0, $quantity, 0))->sum(
                     fn (int $percentage): int => (int) round($variant->original_price_amount * (100 - $percentage) / 100),
                 );
 
-                return [$variant, $quantity, $itemTotal];
+                return [$variant, $quantity, $itemTotal, $letter];
             })->all();
             $total = collect($resolved)->sum(fn (array $item): int => $item[2]);
             $promo = $promoCode !== '' ? app(PromoCodeService::class)->findValid($promoCode, $total, true) : null;
@@ -74,9 +74,10 @@ class CheckoutService
             if ($promo) {
                 $promo->increment('used_count');
             }
-            foreach ($resolved as [$v,$q,$itemTotal]) {
+            foreach ($resolved as [$v,$q,$itemTotal,$letter]) {
                 $price = (int) round($itemTotal / $q);
-                $order->items()->create(['product_variant_id' => $v->id, 'sku' => $v->sku, 'name' => $v->product->name.' — '.$v->name, 'payment_destination' => $v->product->payment_destination ?? 'unassigned', 'quantity' => $q, 'unit_price_amount' => $price, 'total_amount' => $itemTotal]);
+                $itemName = $v->product->name.' — '.$v->name.($letter ? ' · Літера '.$letter : '');
+                $order->items()->create(['product_variant_id' => $v->id, 'sku' => $v->sku, 'name' => $itemName, 'payment_destination' => $v->product->payment_destination ?? 'unassigned', 'quantity' => $q, 'unit_price_amount' => $price, 'total_amount' => $itemTotal]);
             }
 
             $provider = $deposit ? $this->wayForPay : $this->provider;

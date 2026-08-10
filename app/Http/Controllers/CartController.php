@@ -20,8 +20,18 @@ class CartController extends Controller
 
     public function add(Request $r, ProductVariant $variant, CartService $cart): RedirectResponse
     {
-        $data = $r->validate(['quantity' => 'required|integer|min:1|max:10']);
-        $cart->add($variant, $data['quantity']);
+        $data = $r->validate([
+            'quantity' => 'required|integer|min:1|max:10',
+            'letter' => ['nullable', 'string', 'max:2', 'regex:/^\p{L}$/u'],
+        ]);
+        $letters = $variant->product->variants
+            ->pluck('name')->map(fn ($name): string => trim((string) $name))
+            ->filter(fn (string $name): bool => preg_match('/^\p{L}$/u', $name) === 1)
+            ->values();
+        if ($letters->isNotEmpty()) {
+            abort_unless($letters->contains($data['letter'] ?? null), 422, 'Оберіть літеру перед додаванням у кошик.');
+        }
+        $cart->add($variant, $data['quantity'], $data['letter'] ?? null);
 
         return back()->with(['success' => 'Прикрасу додано до кошика.', 'cartOpen' => true]);
     }

@@ -5,13 +5,24 @@ import StoreLayout from '../Layouts/StoreLayout.vue';
 const p = defineProps<{ product: any, recommendedProducts: any[], bundleProducts: any[], productCardSetting?: any }>();
 const monoInstallmentsIcon = '/images/payment/mono-installments.svg';
 const privatInstallmentsIcon = '/images/payment/privat-installments.svg';
-const selected = ref(p.product.variants[0]?.id);
+const isLetterVariant = (variant: any) => /^\p{L}$/u.test(String(variant?.name || '').trim());
+const letterVariants = computed(() => p.product.variants.filter(isLetterVariant));
+const requiresLetterChoice = computed(() => letterVariants.value.length > 0);
+const primaryVariants = computed(() => requiresLetterChoice.value
+  ? p.product.variants.filter((variant: any) => !isLetterVariant(variant))
+  : p.product.variants);
+const selected = ref(primaryVariants.value[0]?.id);
+const selectedLetter = ref('');
 const showVariantSelector = computed(() => !(
   p.product.variants.length === 1
   && /^Стандарт(?:н(?:ий|а|е))?$/iu.test(String(p.product.variants[0]?.name || '').trim())
 ));
-const form = useForm({ quantity: 1 });
-const add = () => form.post(`/cart/${selected.value}`, { preserveScroll: true });
+const form = useForm({ quantity: 1, letter: '' });
+const add = () => {
+  if (!selected.value || (requiresLetterChoice.value && !selectedLetter.value)) return;
+  form.letter = selectedLetter.value;
+  form.post(`/cart/${selected.value}`, { preserveScroll: true });
+};
 const asset = (url?: string) => !url ? '' : url.startsWith('http') ? url : `/storage/${url}`;
 const media = computed(() => p.product.media?.length ? p.product.media : [{ type: 'image', url: p.product.image_url, alt: p.product.name }]);
 const carouselMedia = computed(() => media.value.length > 1
@@ -443,9 +454,13 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
         </div>
         <span v-if="showVariantSelector" class="visually-hidden">Оберіть розмір</span>
         <div v-if="showVariantSelector" class="product-size-options">
-          <div class="variant-pills variant-pills--round"><button v-for="v in product.variants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
+          <div class="variant-pills variant-pills--round"><button v-for="v in primaryVariants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
         </div>
-        <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected">Оформити замовлення</button>
+        <div v-if="requiresLetterChoice" class="product-letter-options">
+          <p class="product-letter-label">Виберіть літеру:</p>
+          <div class="variant-pills variant-pills--round"><button v-for="v in letterVariants" :key="v.id" :class="{ active: selectedLetter === v.name }" @click="selectedLetter = v.name">{{ v.name }}</button></div>
+        </div>
+        <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected || (requiresLetterChoice && !selectedLetter)">Оформити замовлення</button>
         <button v-if="tryOnEnabled" type="button" class="virtual-try-on-trigger" @click="tryOnOpen = true">
           <span>✦</span> {{ tryOnTitle }} на своєму фото
         </button>

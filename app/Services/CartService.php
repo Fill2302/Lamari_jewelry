@@ -10,11 +10,11 @@ class CartService
 {
     public function __construct(private Session $session) {}
 
-    public function add(ProductVariant $v, int $q): void
+    public function add(ProductVariant $v, int $q, ?string $letter = null): void
     {
         $c = $this->session->get('cart', []);
         $current = $c[$v->id]['quantity'] ?? 0;
-        $c[$v->id] = ['quantity' => min($current + $q, $v->available_stock)];
+        $c[$v->id] = ['quantity' => min($current + $q, $v->available_stock), 'letter' => $letter ?: ($c[$v->id]['letter'] ?? null)];
         $this->session->put('cart', $c);
     }
 
@@ -47,7 +47,10 @@ class CartService
         }
 
         $cart = $this->session->get('cart', []);
-        $cart[$variant->id] = ['quantity' => min($quantity, $variant->available_stock)];
+        $cart[$variant->id] = [
+            'quantity' => min($quantity, $variant->available_stock),
+            'letter' => $cart[$variant->id]['letter'] ?? null,
+        ];
         $this->session->put('cart', $cart);
     }
 
@@ -55,6 +58,7 @@ class CartService
     {
         $cart = $this->session->get('cart', []);
         $quantity = $cart[$from->id]['quantity'] ?? 0;
+        $letter = $cart[$from->id]['letter'] ?? null;
 
         if ($quantity < 1 || $from->product_id !== $to->product_id || ! $to->is_active) {
             return;
@@ -62,7 +66,7 @@ class CartService
 
         unset($cart[$from->id]);
         $quantity += $cart[$to->id]['quantity'] ?? 0;
-        $cart[$to->id] = ['quantity' => min($quantity, $to->available_stock)];
+        $cart[$to->id] = ['quantity' => min($quantity, $to->available_stock), 'letter' => $letter];
         $this->session->put('cart', $cart);
     }
 
@@ -95,6 +99,7 @@ class CartService
             return [
                 'variant' => $variant,
                 'quantity' => $quantity,
+                'letter' => $c[$variant->id]['letter'] ?? null,
                 'original_total' => $originalTotal,
                 'discount_total' => $originalTotal - $total,
                 'total' => $total,
