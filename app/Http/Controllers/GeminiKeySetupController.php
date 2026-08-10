@@ -23,7 +23,7 @@ class GeminiKeySetupController extends Controller
         abort_unless($this->isActive($request), 410);
 
         $validated = $request->validate([
-            'api_key' => ['required', 'string', 'min:30', 'max:128', 'regex:/^AIza[\w-]+$/'],
+            'api_key' => ['required', 'string', 'min:30', 'max:512', 'regex:/^(?:AIza|AQ\.)[A-Za-z0-9._~-]+$/'],
         ], ['api_key.regex' => 'Перевірте, чи повністю скопійовано ключ Gemini.']);
 
         Storage::disk('local')->put(
