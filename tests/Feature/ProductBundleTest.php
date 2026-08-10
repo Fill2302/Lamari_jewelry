@@ -20,10 +20,13 @@ class ProductBundleTest extends TestCase
         $primaryVariant = ProductVariant::create(['product_id' => $primary->id, 'sku' => 'N-1', 'name' => 'Стандартний', 'price_amount' => 100000, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
         $relatedVariant = ProductVariant::create(['product_id' => $related->id, 'sku' => 'E-1', 'name' => 'Стандартний', 'price_amount' => 50000, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
         $primary->bundleProducts()->attach($related->id, ['position' => 1]);
+        $primary->completeLookProducts()->attach($related->id, ['position' => 1]);
 
         $this->get('/products/necklace')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->where('bundleProducts.0.id', $related->id));
+            ->assertInertia(fn ($page) => $page
+                ->where('bundleProducts.0.id', $related->id)
+                ->where('recommendedProducts.0.id', $related->id));
 
         $this->post("/cart/{$primaryVariant->id}/bundle", ['related_variant_ids' => [$relatedVariant->id]])
             ->assertRedirect();

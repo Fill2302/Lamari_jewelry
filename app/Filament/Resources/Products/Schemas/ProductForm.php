@@ -110,6 +110,14 @@ class ProductForm
                     ->maxValue(100)
                     ->default(10)
                     ->suffix('%'),
+                Select::make('completeLookProducts')
+                    ->label('Товари для блоку «Доповнити образ»')
+                    ->relationship('completeLookProducts', 'name', fn ($query, $record) => $query->when($record, fn ($q) => $q->whereKeyNot($record->getKey())))
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->helperText('Виберіть товари, які показуватимуться в горизонтальному блоці рекомендацій після «Разом дешевше».')
+                    ->columnSpanFull(),
                 Repeater::make('media')
                     ->label('Галерея товару')
                     ->helperText('Перетягуйте елементи за маркер або використовуйте стрілки. Перший елемент буде обкладинкою товару.')

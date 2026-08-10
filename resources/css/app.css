@@ -1819,6 +1819,36 @@ nav {
     font-size: 0.55rem;
     line-height: 1.2;
   }
+  .buy-panel .complete-look {
+    margin: 0 0 1.6rem;
+    padding-top: 0.1rem;
+  }
+  .buy-panel .complete-look h2 {
+    margin-bottom: 0.8rem;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+  .buy-panel .complete-look-grid { gap: 0.45rem; }
+  .buy-panel .complete-look-card {
+    flex-basis: calc((100% - 1.35rem) / 4);
+  }
+  .buy-panel .complete-look-image {
+    aspect-ratio: 4 / 3;
+    border-radius: 8px;
+  }
+  .buy-panel .complete-look-image button { display: none; }
+  .buy-panel .complete-look-name {
+    margin-top: 0.4rem;
+    font-size: 0.58rem;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .buy-panel .complete-look-card p {
+    margin: 0.25rem 0 0;
+    font-size: 0.62rem;
+    font-weight: 600;
+  }
+  .buy-panel .complete-look-add { display: none; }
 }
 .complete-look {
     margin: 2rem 0;
