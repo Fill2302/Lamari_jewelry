@@ -1,0 +1,84 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateCustomerTryOn;
+use App\Models\Category;
+use App\Models\CustomerTryOn;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class VirtualTryOnTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_enabled_product_accepts_customer_photo_and_queues_private_try_on(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+        $product = $this->product(['virtual_try_on_enabled' => true, 'virtual_try_on_type' => 'necklace']);
+        $variant = ProductVariant::create(['product_id' => $product->id, 'sku' => 'K1-45', 'name' => '45 см', 'price_amount' => 100000, 'stock_on_hand' => 1]);
+
+        $response = $this->postJson("/products/{$product->slug}/virtual-try-on", [
+            'photo' => UploadedFile::fake()->image('customer.jpg', 900, 1200)->size(500),
+            'variant_id' => $variant->id,
+        ]);
+
+        $response->assertAccepted()->assertJsonPath('status', 'queued');
+        $tryOn = CustomerTryOn::firstOrFail();
+        $this->assertSame($product->id, $tryOn->product_id);
+        $this->assertSame($variant->id, $tryOn->product_variant_id);
+        $this->assertTrue(Storage::disk('local')->exists($tryOn->input_path));
+        Queue::assertPushed(GenerateCustomerTryOn::class, fn ($job) => $job->tryOnId === $tryOn->id);
+    }
+
+    public function test_disabled_product_does_not_expose_try_on_endpoint(): void
+    {
+        Queue::fake();
+        $product = $this->product(['virtual_try_on_enabled' => false]);
+        $this->postJson("/products/{$product->slug}/virtual-try-on", [
+            'photo' => UploadedFile::fake()->image('customer.jpg'),
+        ])->assertNotFound();
+        Queue::assertNothingPushed();
+    }
+
+    public function test_status_and_private_result_are_available_only_until_expiry(): void
+    {
+        Storage::fake('local');
+        $product = $this->product();
+        Storage::disk('local')->put('virtual-try-ons/token/result.png', 'image');
+        $tryOn = CustomerTryOn::create([
+            'token' => '01K00000000000000000000000',
+            'product_id' => $product->id,
+            'status' => 'completed',
+            'input_path' => 'virtual-try-ons/token/input.webp',
+            'output_path' => 'virtual-try-ons/token/result.png',
+            'expires_at' => now()->addHour(),
+        ]);
+
+        $this->getJson("/virtual-try-ons/{$tryOn->token}")
+            ->assertOk()->assertJsonPath('status', 'completed');
+        $result = $this->get("/virtual-try-ons/{$tryOn->token}/result")->assertOk();
+        $this->assertStringContainsString('no-store', (string) $result->headers->get('Cache-Control'));
+        $tryOn->update(['expires_at' => now()->subMinute()]);
+        $this->getJson("/virtual-try-ons/{$tryOn->token}")->assertGone();
+    }
+
+    private function product(array $attributes = []): Product
+    {
+        $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
+
+        return Product::create(array_merge([
+            'category_id' => $category->id,
+            'name' => 'Тестове кольє',
+            'slug' => 'virtual-necklace',
+            'description' => 'Test',
+            'is_active' => true,
+        ], $attributes));
+    }
+}

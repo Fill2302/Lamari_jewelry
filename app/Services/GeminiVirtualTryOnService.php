@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CustomerTryOn;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+class GeminiVirtualTryOnService
+{
+    public function generate(CustomerTryOn $tryOn): string
+    {
+        $tryOn->loadMissing('product.media', 'variant');
+        $key = (string) config('services.virtual_try_on.gemini_key');
+        $model = (string) config('services.virtual_try_on.model');
+        if ($key === '' || ! config('services.virtual_try_on.enabled')) {
+            throw new RuntimeException('AI-примірка тимчасово недоступна. Спробуйте пізніше.');
+        }
+
+        $parts = [
+            ['text' => $this->prompt($tryOn)],
+            ['inline_data' => ['mime_type' => 'image/webp', 'data' => base64_encode(Storage::disk('local')->get($tryOn->input_path))]],
+        ];
+        $references = $tryOn->product->media->where('type', 'image')->where('is_active', true)->take(4);
+        if ($references->isEmpty()) {
+            throw new RuntimeException('Для цього товару ще немає фото прикраси для примірки.');
+        }
+
+        foreach ($references as $reference) {
+            $path = ltrim((string) $reference->url, '/');
+            $path = str_starts_with($path, 'storage/') ? substr($path, 8) : $path;
+            if (! Storage::disk('public')->exists($path)) {
+                continue;
+            }
+            $parts[] = ['inline_data' => [
+                'mime_type' => Storage::disk('public')->mimeType($path) ?: 'image/jpeg',
+                'data' => base64_encode(Storage::disk('public')->get($path)),
+            ]];
+        }
+        if (count($parts) < 3) {
+            throw new RuntimeException('Не вдалося прочитати фото прикраси з картки товару.');
+        }
+
+        $response = Http::timeout(180)->retry(1, 1000)->post(
+            "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$key}",
+            [
+                'contents' => [['role' => 'user', 'parts' => $parts]],
+                'generationConfig' => [
+                    'responseModalities' => ['TEXT', 'IMAGE'],
+                    'imageConfig' => ['imageSize' => '1K'],
+                ],
+            ],
+        );
+        if (! $response->successful()) {
+            throw new RuntimeException('Gemini не зміг виконати примірку. Спробуйте інше фото.');
+        }
+
+        $image = collect($response->json('candidates.0.content.parts', []))
+            ->first(fn (array $part): bool => isset($part['inlineData']['data']) || isset($part['inline_data']['data']));
+        $data = $image['inlineData']['data'] ?? $image['inline_data']['data'] ?? null;
+        $decoded = is_string($data) ? base64_decode($data, true) : false;
+        if ($decoded === false) {
+            throw new RuntimeException('Gemini не повернув готове зображення. Спробуйте інше фото.');
+        }
+
+        $path = "virtual-try-ons/{$tryOn->token}/result.png";
+        Storage::disk('local')->put($path, $decoded);
+
+        return $path;
+    }
+
+    private function prompt(CustomerTryOn $tryOn): string
+    {
+        $placement = $tryOn->product->virtual_try_on_type === 'earrings'
+            ? 'Place the exact pair of earrings naturally on the person’s visible earlobes. Preserve correct left/right orientation, realistic scale, perspective, attachment, shadows, and natural occlusion by hair.'
+            : 'Place the exact necklace naturally around the person’s neck and collarbone. Preserve its real catalog scale, length, drape, clasp logic, perspective, contact shadows, and natural occlusion by hair or clothing.';
+        $productRules = trim((string) $tryOn->product->virtual_try_on_instructions);
+        $selectedVariant = $tryOn->variant ? "The customer selected the product variant '{$tryOn->variant->name}'." : '';
+
+        return "The first image is the customer's original portrait and is the immutable base image. All following images show the exact same Lamari jewelry product from the product card.\n\nPerform a precise virtual try-on edit. {$placement} {$selectedVariant}\nProduct-specific physical dimensions and placement rules: {$productRules}\n\nCopy the jewelry faithfully: identical geometry, proportions, metal color, stones, pearls, links, pendants, engravings, and every visible design detail. Do not redesign, simplify, enlarge, shrink, duplicate, replace, or add any jewelry element.\n\nChange only the pixels necessary to add the jewelry and its physically realistic contact shadows or occlusion. Keep the customer's identity, face, facial features, skin texture, expression, eyes, nose, lips, teeth, hair, ears, neck, body, pose, clothing, background, lighting, camera angle, crop, and image dimensions unchanged. Do not beautify, retouch, regenerate, restyle, or reinterpret the person. Return one photorealistic edited image only.";
+    }
+}

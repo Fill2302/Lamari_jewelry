@@ -67,6 +67,27 @@ class ProductForm
                     ->columnSpanFull(),
                 Textarea::make('packaging_text')->columnSpanFull(),
                 Textarea::make('care_text')->columnSpanFull(),
+                Toggle::make('virtual_try_on_enabled')
+                    ->label('Дозволити AI-примірку в картці товару')
+                    ->helperText('Покупець завантажує лише своє фото. Фото прикраси сайт бере з галереї цього товару.')
+                    ->live()
+                    ->default(false)
+                    ->columnSpanFull(),
+                Select::make('virtual_try_on_type')
+                    ->label('Тип AI-примірки')
+                    ->options([
+                        'necklace' => 'Кольє — розмістити на шиї',
+                        'earrings' => 'Сережки — розмістити на вухах',
+                    ])
+                    ->required(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled'))
+                    ->visible(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled')),
+                Textarea::make('virtual_try_on_instructions')
+                    ->label('Точні розміри й посадка для AI-примірки')
+                    ->placeholder('Наприклад: висота сережки 32 мм, ширина 14 мм; застібка розташована по центру мочки')
+                    ->helperText('Цей текст покупець не бачить. Він потрібен AI, щоб не змінювати реальний масштаб виробу.')
+                    ->required(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled'))
+                    ->visible(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled'))
+                    ->columnSpanFull(),
                 Toggle::make('size_guide_enabled')
                     ->label('Показувати підказку «Як визначити розмір»')
                     ->helperText('Увімкніть для товарів, у яких покупець обирає довжину або розмір.')

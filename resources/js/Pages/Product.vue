@@ -19,6 +19,82 @@ const gallery = ref<HTMLElement | null>(null);
 const buyButton = ref<HTMLElement | null>(null);
 const showStickyBuy = ref(false);
 const sizeGuideOpen = ref(false);
+const tryOnOpen = ref(false);
+const tryOnPhoto = ref<File | null>(null);
+const tryOnPreview = ref('');
+const tryOnResult = ref('');
+const tryOnStatus = ref<'idle' | 'uploading' | 'processing' | 'completed' | 'failed'>('idle');
+const tryOnMessage = ref('');
+let tryOnPoll: ReturnType<typeof setTimeout> | undefined;
+const tryOnEnabled = computed(() => Boolean(p.product.virtual_try_on_enabled && ['necklace', 'earrings'].includes(p.product.virtual_try_on_type)));
+const tryOnTitle = computed(() => p.product.virtual_try_on_type === 'earrings' ? 'Приміряти сережки' : 'Приміряти кольє');
+const resetTryOn = () => {
+  clearTimeout(tryOnPoll);
+  if (tryOnPreview.value) URL.revokeObjectURL(tryOnPreview.value);
+  tryOnPhoto.value = null;
+  tryOnPreview.value = '';
+  tryOnResult.value = '';
+  tryOnStatus.value = 'idle';
+  tryOnMessage.value = '';
+};
+const selectTryOnPhoto = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0] || null;
+  resetTryOn();
+  if (!file) return;
+  if (file.size > 8 * 1024 * 1024) {
+    tryOnStatus.value = 'failed';
+    tryOnMessage.value = 'Фото має бути не більше 8 МБ.';
+    return;
+  }
+  tryOnPhoto.value = file;
+  tryOnPreview.value = URL.createObjectURL(file);
+};
+const pollTryOn = async (token: string) => {
+  try {
+    const response = await fetch(`/virtual-try-ons/${token}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (data.status === 'completed') {
+      tryOnStatus.value = 'completed';
+      tryOnResult.value = `${data.result_url}?v=${Date.now()}`;
+      return;
+    }
+    if (data.status === 'failed') {
+      tryOnStatus.value = 'failed';
+      tryOnMessage.value = data.message || 'Не вдалося створити примірку. Спробуйте інше фото.';
+      return;
+    }
+    tryOnStatus.value = 'processing';
+    tryOnPoll = setTimeout(() => pollTryOn(token), 2500);
+  } catch {
+    tryOnStatus.value = 'failed';
+    tryOnMessage.value = 'Не вдалося перевірити результат. Спробуйте ще раз.';
+  }
+};
+const generateTryOn = async () => {
+  if (!tryOnPhoto.value || ['uploading', 'processing'].includes(tryOnStatus.value)) return;
+  tryOnStatus.value = 'uploading';
+  tryOnMessage.value = '';
+  const body = new FormData();
+  body.append('photo', tryOnPhoto.value);
+  if (selected.value) body.append('variant_id', String(selected.value));
+  const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '';
+  try {
+    const response = await fetch(`/products/${p.product.slug}/virtual-try-on`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+      body,
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || Object.values(data.errors || {})[0] || 'Не вдалося завантажити фото.');
+    tryOnStatus.value = 'processing';
+    await pollTryOn(data.token);
+  } catch (error: any) {
+    tryOnStatus.value = 'failed';
+    tryOnMessage.value = String(error?.message || 'Не вдалося запустити примірку.');
+  }
+};
 const favorites = ref<number[]>([]);
 const isFavorite = computed(() => favorites.value.includes(p.product.id));
 const toggleFavorite = (productId = p.product.id) => {
@@ -155,6 +231,8 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('scroll', updateStickyBuy);
   window.removeEventListener('resize', updateStickyBuy);
+  clearTimeout(tryOnPoll);
+  if (tryOnPreview.value) URL.revokeObjectURL(tryOnPreview.value);
 });
 const selectedVariant = computed(() => p.product.variants.find((v: any) => v.id === selected.value));
 const displaySku = (variant:any) => /^\d+\s*см$/iu.test(variant?.name || '')
@@ -311,6 +389,9 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
         <span class="visually-hidden">Оберіть розмір</span>
         <div class="variant-pills" :class="{ 'variant-pills--round': ['necklace', 'ring'].includes(sizeGuideKind) }"><button v-for="v in product.variants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
         <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected">Додати в кошик</button>
+        <button v-if="tryOnEnabled" type="button" class="virtual-try-on-trigger" @click="tryOnOpen = true">
+          <span>✦</span> {{ tryOnTitle }} на своєму фото
+        </button>
         <div class="product-benefits"><span>Безкоштовне брендоване пакування</span><span>Відправлення 1–2 робочі дні</span></div>
         <section v-if="recommendedProducts.length" class="complete-look" aria-labelledby="complete-look-title">
           <h2 id="complete-look-title">Доповнити образ</h2>
@@ -344,6 +425,33 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
       <button class="button" @click="add" :disabled="form.processing || !selected">Додати в кошик</button>
     </div>
     <Teleport to="body">
+      <div v-if="tryOnOpen" class="virtual-try-on-overlay" role="presentation" @click.self="tryOnOpen = false" @keydown.esc="tryOnOpen = false">
+        <section class="virtual-try-on-modal" role="dialog" aria-modal="true" aria-labelledby="virtual-try-on-title">
+          <button type="button" class="virtual-try-on-close" aria-label="Закрити" @click="tryOnOpen = false">×</button>
+          <h2 id="virtual-try-on-title">{{ tryOnTitle }}</h2>
+          <p class="virtual-try-on-lead">Завантажте своє фото без прикрас — Lamari автоматично приміряє саме цей виріб.</p>
+          <label v-if="!tryOnPreview" class="virtual-try-on-upload">
+            <input type="file" accept="image/jpeg,image/png,image/webp" @change="selectTryOnPhoto">
+            <strong>Завантажити фото</strong>
+            <span>JPG, PNG або WebP, до 8 МБ</span>
+          </label>
+          <div v-else class="virtual-try-on-compare">
+            <figure><img :src="tryOnPreview" alt="Ваше фото до примірки"><figcaption>Ваше фото</figcaption></figure>
+            <figure v-if="tryOnResult"><img :src="tryOnResult" :alt="`${product.name} на вашому фото`"><figcaption>Результат примірки</figcaption></figure>
+            <div v-else class="virtual-try-on-result-placeholder" :class="{ processing: ['uploading', 'processing'].includes(tryOnStatus) }">
+              <span v-if="['uploading', 'processing'].includes(tryOnStatus)" class="virtual-try-on-spinner"></span>
+              <p>{{ tryOnStatus === 'uploading' ? 'Завантажуємо фото…' : tryOnStatus === 'processing' ? 'Приміряємо прикрасу…' : 'Тут з’явиться результат' }}</p>
+            </div>
+          </div>
+          <p v-if="tryOnMessage" class="virtual-try-on-error">{{ tryOnMessage }}</p>
+          <div v-if="tryOnPreview" class="virtual-try-on-actions">
+            <label class="virtual-try-on-change"><input type="file" accept="image/jpeg,image/png,image/webp" @change="selectTryOnPhoto">Інше фото</label>
+            <button v-if="!tryOnResult" type="button" class="button" :disabled="['uploading', 'processing'].includes(tryOnStatus)" @click="generateTryOn">Приміряти</button>
+            <button v-else type="button" class="button" @click="resetTryOn">Спробувати інше фото</button>
+          </div>
+          <p class="virtual-try-on-privacy">Завантажуючи фото, ви підтверджуєте право на його використання для цієї примірки. Фото приватне й автоматично видаляється протягом 24 годин. Результат є AI-візуалізацією.</p>
+        </section>
+      </div>
       <div v-if="sizeGuideOpen" class="size-guide-overlay" role="presentation" tabindex="-1" autofocus @click.self="sizeGuideOpen = false" @keydown.esc="sizeGuideOpen = false">
         <section class="size-guide-modal" role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
           <button type="button" class="size-guide-close" aria-label="Закрити" @click="sizeGuideOpen = false">×</button>

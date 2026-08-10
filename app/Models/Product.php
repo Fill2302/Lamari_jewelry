@@ -46,6 +46,7 @@ class Product extends Model
             'characteristics' => 'array',
             'catalog_badges' => 'array',
             'size_guide_enabled' => 'boolean',
+            'virtual_try_on_enabled' => 'boolean',
         ];
     }
 

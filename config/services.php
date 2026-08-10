@@ -2,6 +2,13 @@
 
 return [
 
+    'virtual_try_on' => [
+        'enabled' => env('VIRTUAL_TRY_ON_ENABLED', false),
+        'gemini_key' => env('GEMINI_API_KEY'),
+        'model' => env('VIRTUAL_TRY_ON_MODEL', 'gemini-3-pro-image'),
+        'retention_hours' => (int) env('VIRTUAL_TRY_ON_RETENTION_HOURS', 24),
+    ],
+
     'payments' => [
         'default' => env('PAYMENT_PROVIDER', 'fake'),
         'fake_secret' => env('FAKE_PAYMENT_SECRET', 'lamari-local-fake-secret'),
