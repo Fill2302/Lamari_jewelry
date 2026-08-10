@@ -84,8 +84,7 @@ class ProductForm
                 Textarea::make('virtual_try_on_instructions')
                     ->label('Точні розміри й посадка для AI-примірки')
                     ->placeholder('Наприклад: висота сережки 32 мм, ширина 14 мм; застібка розташована по центру мочки')
-                    ->helperText('Цей текст покупець не бачить. Він потрібен AI, щоб не змінювати реальний масштаб виробу.')
-                    ->required(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled'))
+                    ->helperText('Необов’язкове уточнення. Покупець його не бачить; базові розміри AI також бере з характеристик і вибраного варіанта товару.')
                     ->visible(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled'))
                     ->columnSpanFull(),
                 Toggle::make('size_guide_enabled')
