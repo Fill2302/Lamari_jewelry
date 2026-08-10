@@ -1499,15 +1499,18 @@ nav {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.17rem;
-    height: 2.17rem;
-    padding: 0.25rem;
-    border-radius: 50%;
+    width: auto;
+    min-width: 3.55rem;
+    height: 2.2rem;
+    padding: 0.3rem 0.68rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
     line-height: 1;
     white-space: nowrap;
 }
 .variant-pills button.active {
-    background: #211b18;
+    border-color: #3b241b;
+    background: #3b241b;
     color: white;
 }
 .buy {
