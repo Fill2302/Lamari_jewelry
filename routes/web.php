@@ -8,6 +8,7 @@ use App\Http\Controllers\NovaPoshtaController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\VirtualTryOnController;
+use App\Http\Controllers\GeminiKeySetupController;
 use App\Http\Controllers\WayForPayPaymentController;
 use App\Http\Middleware\ProtectStaging;
 use App\Models\Order;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [StoreController::class, 'home'])->name('home');
+Route::get('/internal/gemini-key/setup', [GeminiKeySetupController::class, 'show'])->middleware('signed')->name('gemini-key.setup');
+Route::post('/internal/gemini-key/setup', [GeminiKeySetupController::class, 'store'])->middleware(['signed', 'throttle:5,1'])->name('gemini-key.store');
 Route::get('/catalog', [StoreController::class, 'catalog'])->name('catalog');
 Route::get('/categories/{category:slug}', [StoreController::class, 'category'])->name('categories.show');
 Route::get('/products/{product:slug}', [StoreController::class, 'product'])->name('products.show');
