@@ -6,7 +6,6 @@ use App\Models\CustomerTryOn;
 use App\Services\GeminiVirtualTryOnService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Str;
 use Throwable;
 
 class GenerateCustomerTryOn implements ShouldQueue
@@ -30,7 +29,10 @@ class GenerateCustomerTryOn implements ShouldQueue
             $tryOn->update(['status' => 'completed', 'output_path' => $service->generate($tryOn)]);
         } catch (Throwable $exception) {
             report($exception);
-            $tryOn->update(['status' => 'failed', 'message' => Str::limit($exception->getMessage(), 500)]);
+            $tryOn->update([
+                'status' => 'failed',
+                'message' => 'Сервіс примірки не відповів вчасно. Спробуйте ще раз трохи пізніше.',
+            ]);
         }
     }
 }

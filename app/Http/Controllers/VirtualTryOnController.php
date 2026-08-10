@@ -47,7 +47,9 @@ class VirtualTryOnController extends Controller
 
         return response()->json([
             'status' => $tryOn->status,
-            'message' => $tryOn->status === 'failed' ? $tryOn->message : null,
+            'message' => $tryOn->status === 'failed'
+                ? 'Сервіс примірки не відповів вчасно. Спробуйте ще раз трохи пізніше.'
+                : null,
             'result_url' => $tryOn->status === 'completed' ? route('virtual-try-ons.result', $tryOn->token) : null,
         ]);
     }

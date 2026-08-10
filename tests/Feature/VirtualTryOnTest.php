@@ -69,6 +69,24 @@ class VirtualTryOnTest extends TestCase
         $this->getJson("/virtual-try-ons/{$tryOn->token}")->assertGone();
     }
 
+    public function test_failed_status_never_exposes_internal_exception_details(): void
+    {
+        $product = $this->product();
+        $tryOn = CustomerTryOn::create([
+            'token' => '01K00000000000000000000001',
+            'product_id' => $product->id,
+            'status' => 'failed',
+            'message' => 'cURL error 28 for https://example.test?key=secret-key',
+            'input_path' => 'virtual-try-ons/token/input.webp',
+            'expires_at' => now()->addHour(),
+        ]);
+
+        $this->getJson("/virtual-try-ons/{$tryOn->token}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Сервіс примірки не відповів вчасно. Спробуйте ще раз трохи пізніше.')
+            ->assertJsonMissing(['message' => $tryOn->message]);
+    }
+
     public function test_status_polling_does_not_consume_submission_limit(): void
     {
         Queue::fake();

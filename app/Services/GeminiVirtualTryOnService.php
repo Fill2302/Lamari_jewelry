@@ -42,8 +42,8 @@ class GeminiVirtualTryOnService
             throw new RuntimeException('Не вдалося прочитати фото прикраси з картки товару.');
         }
 
-        $response = Http::timeout(180)->retry(1, 1000)->post(
-            "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$key}",
+        $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(180)->retry(1, 1000)->post(
+            "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent",
             [
                 'contents' => [['role' => 'user', 'parts' => $parts]],
                 'generationConfig' => [
