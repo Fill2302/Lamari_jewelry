@@ -8,7 +8,7 @@ const privatInstallmentsIcon = '/images/payment/privat-installments.svg';
 const selected = ref(p.product.variants[0]?.id);
 const showVariantSelector = computed(() => !(
   p.product.variants.length === 1
-  && /^Стандартн(?:ий|а|е)$/iu.test(String(p.product.variants[0]?.name || '').trim())
+  && /^Стандарт(?:н(?:ий|а|е))?$/iu.test(String(p.product.variants[0]?.name || '').trim())
 ));
 const form = useForm({ quantity: 1 });
 const add = () => form.post(`/cart/${selected.value}`, { preserveScroll: true });
