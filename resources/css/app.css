@@ -1727,14 +1727,83 @@ nav {
 .bundle-summary strong { font-size: 1.6rem; font-weight: 400; }
 .bundle-summary button { padding: 0.75rem; border: 0; border-radius: 999px; background: #1d1915; color: #fff; font: inherit; font-size: 0.75rem; }
 @media (max-width: 800px) {
+  .installment-box {
+    grid-template-columns: minmax(0, 1fr) 124px auto;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+    padding: 0.65rem 0.75rem;
+    border-color: #e8dfd9;
+    border-radius: 10px;
+    background: #fbf8f6;
+    font-size: 0.73rem;
+  }
+  .installment-box > span { line-height: 1.35; }
+  .installment-box select {
+    width: 100%;
+    padding: 0.55rem 1.65rem 0.55rem 0.65rem;
+    border-color: #ddd3cd;
+    border-radius: 8px;
+    font-size: 0.72rem;
+  }
+  .installment-banks { gap: 0.25rem; }
+  .installment-banks img { width: 27px; height: 24px; }
+  .buy {
+    min-height: 54px;
+    margin-top: 0.75rem;
+    font-size: 0.92rem;
+    letter-spacing: 0.01em;
+  }
+  .product-benefits {
+    margin: 1.15rem 0 1.35rem;
+  }
+  .product-benefits span {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.28rem;
+    padding: 0 0.45rem;
+    text-align: center;
+  }
+  .product-benefits span:before {
+    grid-row: auto;
+    width: 28px;
+    height: 28px;
+    margin-bottom: 0.1rem;
+    border-color: #e2dad5;
+    font-size: 0.8rem;
+  }
+  .product-benefits b {
+    min-height: 2.4em;
+    font-size: 0.61rem;
+    line-height: 1.2;
+  }
+  .product-benefits small {
+    font-size: 0.55rem;
+    line-height: 1.25;
+  }
+  .bundle-box {
+    margin: 0 0 1.6rem;
+    padding: 0.85rem;
+    border: 1px solid #f0e8e3;
+    border-radius: 12px;
+    background: #fbf7f5;
+  }
+  .bundle-heading { align-items: flex-start; gap: 0.6rem; }
+  .bundle-heading h2 { font-size: 1rem; letter-spacing: 0.02em; }
+  .bundle-heading p { margin-top: 0.35rem; color: #6f6660; font-size: 0.62rem; }
+  .bundle-heading > span { padding: 0.42rem 0.5rem; border-radius: 7px; font-size: 0.78rem; }
   .bundle-content { grid-template-columns: minmax(0, 1fr) 115px; gap: 0.55rem; }
   .bundle-products { gap: 0.25rem; }
   .bundle-products article { flex-basis: 54px; }
-  .bundle-products p { font-size: 0.56rem; }
+  .bundle-products img { border-radius: 8px; }
+  .bundle-products p { margin: 0.35rem 0 0.25rem; font-size: 0.54rem; line-height: 1.25; }
   .bundle-products b { font-size: 0.62rem; }
-  .bundle-summary { padding-left: 0.55rem; }
-  .bundle-summary strong { font-size: 1.25rem; }
-  .bundle-summary button { padding: 0.65rem 0.35rem; font-size: 0.65rem; }
+  .bundle-plus { color: #756a63; font-size: 0.78rem; }
+  .bundle-summary { padding-left: 0.55rem; border-left-color: #e8dfda; }
+  .bundle-summary div { gap: 0.35rem; }
+  .bundle-summary del { color: #756c66; font-size: 0.68rem; }
+  .bundle-summary small { font-size: 0.57rem; }
+  .bundle-summary strong { font-size: 1.18rem; line-height: 1; }
+  .bundle-summary button { padding: 0.65rem 0.35rem; font-size: 0.6rem; line-height: 1.2; }
 }
 .complete-look {
     margin: 2rem 0;
