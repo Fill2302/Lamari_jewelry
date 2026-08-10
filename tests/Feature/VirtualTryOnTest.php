@@ -73,6 +73,8 @@ class VirtualTryOnTest extends TestCase
     {
         Queue::fake();
         Storage::fake('local');
+        config()->set('services.virtual_try_on.rate_limit_enabled', true);
+        config()->set('services.virtual_try_on.rate_limit_per_hour', 3);
         $product = $this->product(['virtual_try_on_enabled' => true, 'virtual_try_on_type' => 'necklace']);
 
         $first = $this->postJson("/products/{$product->slug}/virtual-try-on", [
@@ -92,6 +94,20 @@ class VirtualTryOnTest extends TestCase
         $this->postJson("/products/{$product->slug}/virtual-try-on", [
             'photo' => UploadedFile::fake()->image('fourth.jpg'),
         ])->assertTooManyRequests()->assertJsonPath('message', 'Ви вже використали 3 примірки за останню годину. Спробуйте знову трохи пізніше.');
+    }
+
+    public function test_submission_limit_is_disabled_during_testing(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+        config()->set('services.virtual_try_on.rate_limit_enabled', false);
+        $product = $this->product(['virtual_try_on_enabled' => true, 'virtual_try_on_type' => 'necklace']);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->postJson("/products/{$product->slug}/virtual-try-on", [
+                'photo' => UploadedFile::fake()->image("customer-{$attempt}.jpg"),
+            ])->assertAccepted();
+        }
     }
 
     private function product(array $attributes = []): Product

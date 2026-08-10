@@ -4,6 +4,8 @@ return [
 
     'virtual_try_on' => [
         'enabled' => env('VIRTUAL_TRY_ON_ENABLED', false),
+        'rate_limit_enabled' => env('VIRTUAL_TRY_ON_RATE_LIMIT_ENABLED', false),
+        'rate_limit_per_hour' => (int) env('VIRTUAL_TRY_ON_RATE_LIMIT_PER_HOUR', 3),
         'gemini_key' => env('GEMINI_API_KEY'),
         'model' => env('VIRTUAL_TRY_ON_MODEL', 'gemini-3-pro-image'),
         'retention_hours' => (int) env('VIRTUAL_TRY_ON_RETENTION_HOURS', 24),

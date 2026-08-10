@@ -383,6 +383,9 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
         </template>
       </div>
       <aside class="buy-panel">
+        <button class="product-favorite" :class="{ active: isFavorite }" :aria-label="isFavorite ? 'Видалити з обраного' : 'Додати в обране'" @click="toggleFavorite()">
+          <svg viewBox="0 0 24 24"><path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+        </button>
         <h1>{{ product.name }}</h1>
         <p class="sku">Артикул {{ productSku }} · <span class="in-stock">В наявності</span></p>
         <p class="price" :class="{ 'product-sale-price': compareAtPrice }">

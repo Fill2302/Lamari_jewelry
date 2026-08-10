@@ -30,11 +30,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('virtual-try-on-submissions', fn (Request $request) => Limit::perHour(3)
-            ->by($request->ip())
-            ->response(fn () => response()->json([
-                'message' => 'Ви вже використали 3 примірки за останню годину. Спробуйте знову трохи пізніше.',
-            ], 429)));
+        RateLimiter::for('virtual-try-on-submissions', function (Request $request) {
+            if (! config('services.virtual_try_on.rate_limit_enabled')) {
+                return Limit::none();
+            }
+
+            $limit = max(1, (int) config('services.virtual_try_on.rate_limit_per_hour', 3));
+
+            return Limit::perHour($limit)
+                ->by($request->ip())
+                ->response(fn () => response()->json([
+                    'message' => "Ви вже використали {$limit} примірки за останню годину. Спробуйте знову трохи пізніше.",
+                ], 429));
+        });
 
         FileUpload::configureUsing(function (FileUpload $upload): void {
             $upload->saveUploadedFileUsing(function (BaseFileUpload $component, TemporaryUploadedFile $file): ?string {
