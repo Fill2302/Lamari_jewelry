@@ -1830,6 +1830,8 @@ nav {
   }
   .buy-panel .complete-look-grid { gap: 0.45rem; }
   .buy-panel .complete-look-card {
+    display: flex;
+    flex-direction: column;
     flex-basis: calc((100% - 1.35rem) / 4);
   }
   .buy-panel .complete-look-image {
@@ -1838,10 +1840,16 @@ nav {
   }
   .buy-panel .complete-look-image button { display: none; }
   .buy-panel .complete-look-name {
+    display: -webkit-box;
+    min-height: 3.75em;
     margin-top: 0.4rem;
+    overflow: hidden;
     font-size: 0.58rem;
     line-height: 1.25;
+    text-align: left;
     white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
   .buy-panel .complete-look-card p {
     margin: 0.25rem 0 0;
@@ -1853,7 +1861,11 @@ nav {
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem;
+    width: 100%;
+    min-height: 26px;
+    margin-top: auto;
   }
+  .buy-panel .complete-look-meta p { white-space: nowrap; }
   .buy-panel .complete-look-add {
     position: relative;
     display: grid;
