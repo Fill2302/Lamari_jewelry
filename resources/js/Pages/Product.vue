@@ -28,6 +28,11 @@ const tryOnMessage = ref('');
 let tryOnPoll: ReturnType<typeof setTimeout> | undefined;
 const tryOnEnabled = computed(() => Boolean(p.product.virtual_try_on_enabled && ['necklace', 'earrings'].includes(p.product.virtual_try_on_type)));
 const tryOnTitle = computed(() => p.product.virtual_try_on_type === 'earrings' ? 'Приміряти сережки' : 'Приміряти кольє');
+const readTryOnResponse = async (response: Response) => {
+  const isJson = response.headers.get('content-type')?.includes('application/json');
+  if (isJson) return response.json();
+  return {};
+};
 const resetTryOn = () => {
   clearTimeout(tryOnPoll);
   if (tryOnPreview.value) URL.revokeObjectURL(tryOnPreview.value);
@@ -54,7 +59,7 @@ const pollTryOn = async (token: string) => {
   try {
     const response = await fetch(`/virtual-try-ons/${token}`, { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error();
-    const data = await response.json();
+    const data = await readTryOnResponse(response);
     if (data.status === 'completed') {
       tryOnStatus.value = 'completed';
       tryOnResult.value = `${data.result_url}?v=${Date.now()}`;
@@ -86,8 +91,13 @@ const generateTryOn = async () => {
       headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
       body,
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || Object.values(data.errors || {})[0] || 'Не вдалося завантажити фото.');
+    const data = await readTryOnResponse(response);
+    if (!response.ok) {
+      const message = response.status === 429
+        ? 'Ви вже використали 3 примірки за останню годину. Спробуйте знову трохи пізніше.'
+        : data.message || Object.values(data.errors || {})[0] || 'Не вдалося завантажити фото.';
+      throw new Error(message);
+    }
     tryOnStatus.value = 'processing';
     await pollTryOn(data.token);
   } catch (error: any) {
@@ -373,9 +383,6 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
         </template>
       </div>
       <aside class="buy-panel">
-        <button class="product-favorite" :class="{ active: isFavorite }" :aria-label="isFavorite ? 'Видалити з обраного' : 'Додати в обране'" @click="toggleFavorite()">
-          <svg viewBox="0 0 24 24"><path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
-        </button>
         <h1>{{ product.name }}</h1>
         <p class="sku">Артикул {{ productSku }} · <span class="in-stock">В наявності</span></p>
         <p class="price" :class="{ 'product-sale-price': compareAtPrice }">

@@ -19,7 +19,7 @@ Route::get('/', [StoreController::class, 'home'])->name('home');
 Route::get('/catalog', [StoreController::class, 'catalog'])->name('catalog');
 Route::get('/categories/{category:slug}', [StoreController::class, 'category'])->name('categories.show');
 Route::get('/products/{product:slug}', [StoreController::class, 'product'])->name('products.show');
-Route::post('/products/{product:slug}/virtual-try-on', [VirtualTryOnController::class, 'store'])->middleware('throttle:3,60')->name('virtual-try-ons.store');
+Route::post('/products/{product:slug}/virtual-try-on', [VirtualTryOnController::class, 'store'])->middleware('throttle:virtual-try-on-submissions')->name('virtual-try-ons.store');
 Route::get('/virtual-try-ons/{tryOn:token}', [VirtualTryOnController::class, 'status'])->middleware('throttle:60,1')->name('virtual-try-ons.status');
 Route::get('/virtual-try-ons/{tryOn:token}/result', [VirtualTryOnController::class, 'result'])->middleware('throttle:30,1')->name('virtual-try-ons.result');
 Route::get('/api/delivery/nova-poshta/cities', [NovaPoshtaController::class, 'cities'])->middleware('throttle:60,1');

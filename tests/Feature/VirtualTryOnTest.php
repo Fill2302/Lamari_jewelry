@@ -69,6 +69,31 @@ class VirtualTryOnTest extends TestCase
         $this->getJson("/virtual-try-ons/{$tryOn->token}")->assertGone();
     }
 
+    public function test_status_polling_does_not_consume_submission_limit(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+        $product = $this->product(['virtual_try_on_enabled' => true, 'virtual_try_on_type' => 'necklace']);
+
+        $first = $this->postJson("/products/{$product->slug}/virtual-try-on", [
+            'photo' => UploadedFile::fake()->image('first.jpg'),
+        ])->assertAccepted();
+
+        foreach (range(1, 5) as $_) {
+            $this->getJson('/virtual-try-ons/'.$first->json('token'))->assertOk();
+        }
+
+        foreach (['second.jpg', 'third.jpg'] as $filename) {
+            $this->postJson("/products/{$product->slug}/virtual-try-on", [
+                'photo' => UploadedFile::fake()->image($filename),
+            ])->assertAccepted();
+        }
+
+        $this->postJson("/products/{$product->slug}/virtual-try-on", [
+            'photo' => UploadedFile::fake()->image('fourth.jpg'),
+        ])->assertTooManyRequests()->assertJsonPath('message', 'Ви вже використали 3 примірки за останню годину. Спробуйте знову трохи пізніше.');
+    }
+
     private function product(array $attributes = []): Product
     {
         $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);

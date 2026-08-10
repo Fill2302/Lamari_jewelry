@@ -6,6 +6,9 @@ use App\Services\DiscountService;
 use App\Services\MediaOptimizer;
 use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\FileUpload;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -27,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('virtual-try-on-submissions', fn (Request $request) => Limit::perHour(3)
+            ->by($request->ip())
+            ->response(fn () => response()->json([
+                'message' => 'Ви вже використали 3 примірки за останню годину. Спробуйте знову трохи пізніше.',
+            ], 429)));
+
         FileUpload::configureUsing(function (FileUpload $upload): void {
             $upload->saveUploadedFileUsing(function (BaseFileUpload $component, TemporaryUploadedFile $file): ?string {
                 $optimizer = app(MediaOptimizer::class);
