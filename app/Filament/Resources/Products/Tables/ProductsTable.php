@@ -77,6 +77,9 @@ class ProductsTable
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'necklace' => 'Кольє',
                         'earrings' => 'Сережки',
+                        'bracelet' => 'Браслет',
+                        'set_2' => 'Кольє + сережки',
+                        'set_3' => 'Кольє + сережки + браслет',
                         default => '—',
                     }),
                 TextColumn::make('published_at')
@@ -157,6 +160,9 @@ class ProductsTable
                                 ->options([
                                     'necklace' => 'Кольє — на шиї',
                                     'earrings' => 'Сережки — на вухах',
+                                    'bracelet' => 'Браслет — на зап’ясті',
+                                    'set_2' => 'Комплект: кольє + сережки',
+                                    'set_3' => 'Комплект: кольє + сережки + браслет',
                                 ])
                                 ->required(),
                         ])

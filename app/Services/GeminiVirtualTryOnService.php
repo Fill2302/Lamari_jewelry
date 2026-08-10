@@ -22,7 +22,8 @@ class GeminiVirtualTryOnService
             ['text' => $this->prompt($tryOn)],
             ['inline_data' => ['mime_type' => 'image/webp', 'data' => base64_encode(Storage::disk('local')->get($tryOn->input_path))]],
         ];
-        $references = $tryOn->product->media->where('type', 'image')->where('is_active', true)->take(4);
+        $referenceLimit = in_array($tryOn->product->virtual_try_on_type, ['set_2', 'set_3'], true) ? 6 : 4;
+        $references = $tryOn->product->media->where('type', 'image')->where('is_active', true)->take($referenceLimit);
         if ($references->isEmpty()) {
             throw new RuntimeException('Для цього товару ще немає фото прикраси для примірки.');
         }
@@ -72,15 +73,19 @@ class GeminiVirtualTryOnService
 
     private function prompt(CustomerTryOn $tryOn): string
     {
-        $placement = $tryOn->product->virtual_try_on_type === 'earrings'
-            ? 'Place the exact pair of earrings naturally on the person’s visible earlobes. Preserve correct left/right orientation, realistic scale, perspective, attachment, shadows, and natural occlusion by hair.'
-            : 'Place the exact necklace naturally around the person’s neck and collarbone. Preserve its real catalog scale, length, drape, clasp logic, perspective, contact shadows, and natural occlusion by hair or clothing.';
+        $placement = match ($tryOn->product->virtual_try_on_type) {
+            'earrings' => 'Place the exact pair of earrings naturally on the person’s visible earlobes. Preserve correct left/right orientation, realistic scale, perspective, attachment, shadows, and natural occlusion by hair.',
+            'bracelet' => 'Place the exact bracelet naturally around one clearly visible wrist. Preserve its real catalog circumference, width, clasp logic, perspective, contact shadows, and natural occlusion by the hand, sleeve, or skin. Do not place it on the neck or ears.',
+            'set_2' => 'The product is one coordinated set containing exactly one necklace and one pair of earrings. Place both components in the same edited image: the exact necklace around the neck and collarbone, and the exact pair of earrings on the visible earlobes. Preserve the real scale, geometry, orientation, drape, attachment, perspective, contact shadows, and natural occlusion of each component. Do not omit, duplicate, merge, or swap either component.',
+            'set_3' => 'The product is one coordinated set containing exactly one necklace, one pair of earrings, and one bracelet. Place all three components in the same edited image: the exact necklace around the neck and collarbone, the exact pair of earrings on the visible earlobes, and the exact bracelet around one clearly visible wrist. Preserve the real scale, geometry, orientation, drape, attachment, perspective, contact shadows, and natural occlusion of each component. Do not omit, duplicate, merge, or swap any component.',
+            default => 'Place the exact necklace naturally around the person’s neck and collarbone. Preserve its real catalog scale, length, drape, clasp logic, perspective, contact shadows, and natural occlusion by hair or clothing.',
+        };
         $productRules = trim((string) $tryOn->product->virtual_try_on_instructions);
         $characteristics = collect($tryOn->product->characteristics ?? [])
             ->map(fn ($value, $key): string => "{$key}: {$value}")
             ->implode('; ');
         $selectedVariant = $tryOn->variant ? "The customer selected the product variant '{$tryOn->variant->name}'." : '';
 
-        return "The first image is the customer's original portrait and is the immutable base image. All following images show the exact same Lamari jewelry product from the product card.\n\nPerform a precise virtual try-on edit. {$placement} {$selectedVariant}\nProduct material: {$tryOn->product->material}. Product characteristics and physical dimensions: {$characteristics}. Additional product-specific placement rules: {$productRules}\n\nCopy the jewelry faithfully: identical geometry, proportions, metal color, stones, pearls, links, pendants, engravings, and every visible design detail. Do not redesign, simplify, enlarge, shrink, duplicate, replace, or add any jewelry element.\n\nChange only the pixels necessary to add the jewelry and its physically realistic contact shadows or occlusion. Keep the customer's identity, face, facial features, skin texture, expression, eyes, nose, lips, teeth, hair, ears, neck, body, pose, clothing, background, lighting, camera angle, crop, and image dimensions unchanged. Do not beautify, retouch, regenerate, restyle, or reinterpret the person. Return one photorealistic edited image only.";
+        return "The first image is the customer's original photo and is the immutable base image. All following images are catalog references of the exact same Lamari jewelry product or coordinated set from the product card. Treat different views as references, not as extra jewelry pieces.\n\nPerform a precise virtual try-on edit. {$placement} {$selectedVariant}\nProduct material: {$tryOn->product->material}. Product characteristics and physical dimensions: {$characteristics}. Additional product-specific placement rules: {$productRules}\n\nCopy every required jewelry component faithfully: identical geometry, proportions, metal color, stones, pearls, links, pendants, engravings, and every visible design detail. Do not redesign, simplify, enlarge, shrink, duplicate, replace, merge, or add any jewelry component.\n\nChange only the pixels necessary to add the jewelry and its physically realistic contact shadows or occlusion. Keep the customer's identity, face, facial features, skin texture, expression, eyes, nose, lips, teeth, hair, ears, neck, hands, wrists, body, pose, clothing, background, lighting, camera angle, crop, and image dimensions unchanged. Do not beautify, retouch, regenerate, restyle, or reinterpret the person. Return one photorealistic edited image only.";
     }
 }

@@ -17,7 +17,7 @@ class VirtualTryOnController extends Controller
     public function store(Request $request, Product $product, MediaOptimizer $optimizer): JsonResponse
     {
         abort_unless($product->is_active && $product->virtual_try_on_enabled, 404);
-        abort_unless(in_array($product->virtual_try_on_type, ['necklace', 'earrings'], true), 422);
+        abort_unless(in_array($product->virtual_try_on_type, ['necklace', 'earrings', 'bracelet', 'set_2', 'set_3'], true), 422);
         $validated = $request->validate([
             'photo' => ['required', 'file', 'image', 'mimes:jpeg,png,webp', 'max:8192'],
             'variant_id' => ['nullable', 'integer', 'exists:product_variants,id'],

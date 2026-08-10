@@ -26,8 +26,22 @@ const tryOnResult = ref('');
 const tryOnStatus = ref<'idle' | 'uploading' | 'processing' | 'completed' | 'failed'>('idle');
 const tryOnMessage = ref('');
 let tryOnPoll: ReturnType<typeof setTimeout> | undefined;
-const tryOnEnabled = computed(() => Boolean(p.product.virtual_try_on_enabled && ['necklace', 'earrings'].includes(p.product.virtual_try_on_type)));
-const tryOnTitle = computed(() => p.product.virtual_try_on_type === 'earrings' ? 'Приміряти сережки' : 'Приміряти кольє');
+const tryOnTypes = ['necklace', 'earrings', 'bracelet', 'set_2', 'set_3'];
+const tryOnEnabled = computed(() => Boolean(p.product.virtual_try_on_enabled && tryOnTypes.includes(p.product.virtual_try_on_type)));
+const tryOnTitle = computed(() => ({
+  necklace: 'Приміряти кольє',
+  earrings: 'Приміряти сережки',
+  bracelet: 'Приміряти браслет',
+  set_2: 'Приміряти кольє та сережки',
+  set_3: 'Приміряти кольє, сережки та браслет',
+}[p.product.virtual_try_on_type] || 'Приміряти прикрасу'));
+const tryOnLead = computed(() => ({
+  necklace: 'Завантажте своє фото без прикрас, де добре видно шию — Lamari автоматично приміряє це кольє.',
+  earrings: 'Завантажте своє фото без прикрас, де добре видно обличчя та вуха — Lamari автоматично приміряє ці сережки.',
+  bracelet: 'Завантажте своє фото без прикрас, де добре видно хоча б одне зап’ястя — Lamari автоматично приміряє цей браслет.',
+  set_2: 'Завантажте своє фото без прикрас, де добре видно обличчя, шию та вуха — Lamari одночасно приміряє кольє та сережки.',
+  set_3: 'Завантажте своє фото без прикрас, де добре видно обличчя, шию, вуха та хоча б одне зап’ястя — Lamari одночасно приміряє всі три вироби.',
+}[p.product.virtual_try_on_type] || 'Завантажте своє фото без прикрас — Lamari автоматично приміряє цей виріб.'));
 const readTryOnResponse = async (response: Response) => {
   const isJson = response.headers.get('content-type')?.includes('application/json');
   if (isJson) return response.json();
@@ -439,7 +453,7 @@ const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.p
         <section class="virtual-try-on-modal" role="dialog" aria-modal="true" aria-labelledby="virtual-try-on-title">
           <button type="button" class="virtual-try-on-close" aria-label="Закрити" @click="tryOnOpen = false">×</button>
           <h2 id="virtual-try-on-title">{{ tryOnTitle }}</h2>
-          <p class="virtual-try-on-lead">Завантажте своє фото без прикрас — Lamari автоматично приміряє саме цей виріб.</p>
+          <p class="virtual-try-on-lead">{{ tryOnLead }}</p>
           <label v-if="!tryOnPreview" class="virtual-try-on-upload">
             <input type="file" accept="image/jpeg,image/png,image/webp" @change="selectTryOnPhoto">
             <strong>Завантажити фото</strong>

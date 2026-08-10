@@ -47,6 +47,43 @@ class VirtualTryOnTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_all_supported_jewelry_and_set_modes_accept_a_customer_photo(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+
+        foreach (['necklace', 'earrings', 'bracelet', 'set_2', 'set_3'] as $index => $type) {
+            $product = $this->product([
+                'slug' => "try-on-mode-{$index}",
+                'virtual_try_on_enabled' => true,
+                'virtual_try_on_type' => $type,
+            ]);
+
+            $this->postJson("/products/{$product->slug}/virtual-try-on", [
+                'photo' => UploadedFile::fake()->image("customer-{$index}.jpg"),
+            ])->assertAccepted()->assertJsonPath('status', 'queued');
+        }
+
+        $this->assertSame(5, CustomerTryOn::count());
+        Queue::assertPushed(GenerateCustomerTryOn::class, 5);
+    }
+
+    public function test_unknown_try_on_mode_is_rejected(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+        $product = $this->product([
+            'virtual_try_on_enabled' => true,
+            'virtual_try_on_type' => 'ring',
+        ]);
+
+        $this->postJson("/products/{$product->slug}/virtual-try-on", [
+            'photo' => UploadedFile::fake()->image('customer.jpg'),
+        ])->assertUnprocessable();
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_status_and_private_result_are_available_only_until_expiry(): void
     {
         Storage::fake('local');
@@ -130,7 +167,10 @@ class VirtualTryOnTest extends TestCase
 
     private function product(array $attributes = []): Product
     {
-        $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
+        $category = Category::firstOrCreate(
+            ['slug' => 'necklaces'],
+            ['name' => 'Кольє', 'is_active' => true],
+        );
 
         return Product::create(array_merge([
             'category_id' => $category->id,

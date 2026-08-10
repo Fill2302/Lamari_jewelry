@@ -78,6 +78,9 @@ class ProductForm
                     ->options([
                         'necklace' => 'Кольє — розмістити на шиї',
                         'earrings' => 'Сережки — розмістити на вухах',
+                        'bracelet' => 'Браслет — розмістити на зап’ясті',
+                        'set_2' => 'Комплект: кольє + сережки',
+                        'set_3' => 'Комплект: кольє + сережки + браслет',
                     ])
                     ->required(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled'))
                     ->visible(fn (Get $get): bool => (bool) $get('virtual_try_on_enabled')),
