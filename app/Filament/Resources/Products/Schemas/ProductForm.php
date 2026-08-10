@@ -185,7 +185,11 @@ class ProductForm
                 TextInput::make('seo_title'),
                 TextInput::make('seo_description'),
                 Repeater::make('variants')->relationship()->schema([
-                    TextInput::make('sku')->required(),
+                    TextInput::make('sku')
+                        ->label('Артикул')
+                        ->formatStateUsing(fn ($state): string => preg_replace('/-\d+(?:[.,]\d+)?$/u', '', (string) $state) ?: (string) $state)
+                        ->disabled(fn ($record): bool => $record !== null)
+                        ->required(),
                     TextInput::make('name')->required(),
                     TextInput::make('price_amount')
                         ->label('Ціна, грн')
