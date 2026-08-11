@@ -2125,6 +2125,7 @@ nav {
     min-width: 86px;
     padding: 0.35rem 1.5rem 0.35rem 0.5rem;
     border: 1px solid #c9bfb6;
+    border-radius: 6px;
     background: #fff;
     color: #211b18;
 }
@@ -3277,6 +3278,8 @@ body.cart-is-open {
 }
 .qty {
     border: 1px solid #c9bfb6;
+    overflow: hidden;
+    border-radius: 6px;
     display: grid;
     grid-template-columns: 30px 30px 30px;
     margin-top: auto;
@@ -3355,6 +3358,7 @@ body.cart-is-open {
     display: block;
     width: 100%;
     margin-top: 1rem;
+    border-radius: 999px;
 }
 .cart-recommendations {
     margin: 0 2rem;
@@ -3409,28 +3413,9 @@ body.cart-is-open {
 .cart-recommendation-card > div b {
     font-size: 0.75rem;
 }
-.cart-recommendation-card button {
-    display: grid;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    place-items: center;
-    border: 1px solid #c9bfb6;
-    border-radius: 50%;
-    background: #fff;
-    cursor: pointer;
-}
-.cart-recommendation-card button:disabled {
+.cart-recommendation-card .complete-look-add:disabled {
     cursor: not-allowed;
     opacity: 0.45;
-}
-.cart-recommendation-card svg {
-    width: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.2;
 }
 .view-cart {
     display: block;

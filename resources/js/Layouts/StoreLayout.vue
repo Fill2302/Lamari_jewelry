@@ -214,7 +214,7 @@ onUnmounted(() => {
   <div class="drawer-backdrop" :class="{ open: cartOpen }" @click="cartOpen = false"></div>
   <aside class="cart-drawer" :class="{ open: cartOpen }" aria-label="Кошик" :aria-hidden="!cartOpen">
     <div class="cart-drawer-head">
-      <h2>Кошик <small>{{ page.props.cartCount }}</small></h2>
+      <h2>Кошик</h2>
       <button type="button" class="cart-drawer-close" aria-label="Закрити кошик і продовжити покупки" @click="cartOpen = false">
         <span>Закрити</span><b aria-hidden="true">×</b>
       </button>
@@ -234,7 +234,7 @@ onUnmounted(() => {
         <div class="cart-recommendations-track">
           <article v-for="product in page.props.cartPreview.recommendations" :key="product.id" class="cart-recommendation-card">
             <Link :href="`/products/${product.slug}`" @click="cartOpen=false"><img :src="relatedImage(product)" :alt="product.name"><span>{{ product.name }}</span></Link>
-            <div><b>{{ money(relatedPrice(product)) }} ₴</b><button type="button" :disabled="!relatedVariant(product)" :aria-label="`Додати ${product.name} у кошик`" @click="addRelated(product)"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 9h16l-1 14H7L5 9Z"/><path d="M10 9V7a4 4 0 0 1 8 0v2M21 19h6M24 16v6"/></svg></button></div>
+            <div><b>{{ money(relatedPrice(product)) }} ₴</b><button type="button" class="complete-look-add" :disabled="!relatedVariant(product)" :aria-label="`Додати ${product.name} у кошик`" @click="addRelated(product)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg><span aria-hidden="true">+</span></button></div>
           </article>
         </div>
       </section>
