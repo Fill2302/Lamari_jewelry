@@ -94,11 +94,17 @@ class SalesDriveSyncTest extends TestCase
         Http::assertSentCount(7);
     }
 
-    public function test_routes_each_merchant_to_its_own_salesdrive_account(): void
+    public function test_routes_each_merchant_and_provider_to_its_own_salesdrive_account(): void
     {
-        config(['services.salesdrive.payment_accounts' => [
-            'mono-primary' => ['organization_id' => 5, 'account_number' => 'fop-popova'],
-            'mono-fop-3' => ['organization_id' => 3, 'account_number' => 'fop-hrushchenko'],
+        config(['services.salesdrive.provider_payment_accounts' => [
+            'mono-primary' => [
+                'mono' => ['organization_id' => 5, 'account_number' => 'mono-popova'],
+                'wayforpay' => ['organization_id' => 5, 'account_number' => 'wayforpay-popova'],
+            ],
+            'mono-fop-3' => [
+                'mono' => ['organization_id' => 3, 'account_number' => 'mono-hrushchenko'],
+                'wayforpay' => ['organization_id' => 3, 'account_number' => 'wayforpay-hrushchenko'],
+            ],
         ]]);
         $paymentId = 700;
         Http::fake(function ($request) use (&$paymentId) {
@@ -109,8 +115,8 @@ class SalesDriveSyncTest extends TestCase
                 default => Http::response([], 404),
             };
         });
-        [$popovaOrder, $popovaPayment] = $this->records('mono-primary', 'LAM-SD-POPOVA');
-        [$hrushchenkoOrder, $hrushchenkoPayment] = $this->records('mono-fop-3', 'LAM-SD-HRUSHCHENKO');
+        [$popovaOrder, $popovaPayment] = $this->records('mono-primary', 'LAM-SD-POPOVA', 'wayforpay');
+        [$hrushchenkoOrder, $hrushchenkoPayment] = $this->records('mono-fop-3', 'LAM-SD-HRUSHCHENKO', 'mono');
         $popovaOrder->update(['salesdrive_order_id' => 401, 'salesdrive_created_at' => now()]);
         $hrushchenkoOrder->update(['salesdrive_order_id' => 402, 'salesdrive_created_at' => now()]);
 
@@ -120,18 +126,20 @@ class SalesDriveSyncTest extends TestCase
 
         Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
             && $request['organizationId'] === 5
-            && $request['accountNumber'] === 'fop-popova'
+            && $request['accountNumber'] === 'wayforpay-popova'
             && $request['orderId'] === 401);
         Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
             && $request['organizationId'] === 3
-            && $request['accountNumber'] === 'fop-hrushchenko'
+            && $request['accountNumber'] === 'mono-hrushchenko'
             && $request['orderId'] === 402);
     }
 
     public function test_does_not_fall_back_to_popova_when_fop3_mapping_is_missing(): void
     {
-        config(['services.salesdrive.payment_accounts' => [
-            'mono-primary' => ['organization_id' => 5, 'account_number' => 'fop-popova'],
+        config(['services.salesdrive.provider_payment_accounts' => [
+            'mono-fop-3' => [
+                'wayforpay' => ['organization_id' => 3, 'account_number' => 'wayforpay-hrushchenko'],
+            ],
         ]]);
         $this->fakeSalesDrive();
         [$order, $payment] = $this->records('mono-fop-3', 'LAM-SD-UNMAPPED-FOP3');
@@ -181,7 +189,7 @@ class SalesDriveSyncTest extends TestCase
         });
     }
 
-    private function records(string $merchantCode = 'mono-sd-test', string $orderNumber = 'LAM-SD-TEST'): array
+    private function records(string $merchantCode = 'mono-sd-test', string $orderNumber = 'LAM-SD-TEST', string $provider = 'mono'): array
     {
         $merchant = MerchantAccount::where('code', $merchantCode)->first();
         $entity = $merchant?->legalEntity ?? LegalEntity::create(['name' => 'Test FOP']);
@@ -196,7 +204,7 @@ class SalesDriveSyncTest extends TestCase
         $order->items()->create(['sku' => 'TEST-MONO-1UAH', 'name' => 'Сережка', 'quantity' => 1, 'unit_price_amount' => 100, 'total_amount' => 100]);
         $payment = Payment::create([
             'order_id' => $order->id, 'merchant_account_id' => $merchant->id, 'legal_entity_id' => $entity->id,
-            'provider' => 'mono', 'provider_payment_id' => 'mono-test', 'amount' => 100, 'currency' => 'UAH',
+            'provider' => $provider, 'provider_payment_id' => $provider.'-test', 'amount' => 100, 'currency' => 'UAH',
             'idempotency_key' => (string) Str::uuid(),
         ]);
 

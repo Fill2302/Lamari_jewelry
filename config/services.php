@@ -47,6 +47,17 @@ return [
 
             return is_array($accounts) ? $accounts : [];
         })(),
+        'provider_payment_accounts' => (static function (): array {
+            $encoded = (string) env('SALESDRIVE_PROVIDER_PAYMENT_ACCOUNTS_B64', '');
+            if ($encoded === '') {
+                return [];
+            }
+
+            $decoded = base64_decode($encoded, true);
+            $accounts = $decoded === false ? null : json_decode($decoded, true);
+
+            return is_array($accounts) ? $accounts : [];
+        })(),
         'pending_status' => env('SALESDRIVE_PENDING_STATUS', 'Оплата'),
         'paid_status' => env('SALESDRIVE_PAID_STATUS', 'Підтверджено'),
         'deposit_status' => env('SALESDRIVE_DEPOSIT_STATUS', 'Підтверджено'),

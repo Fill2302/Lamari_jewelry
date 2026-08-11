@@ -87,7 +87,7 @@ class SalesDriveSyncService
             'statusId' => $this->statusId((string) config($order->payment_method === 'wayforpay_deposit' ? 'services.salesdrive.deposit_status' : 'services.salesdrive.paid_status')),
             'paymentDate' => now()->toDateTimeString(),
         ]);
-        $paymentAccount = $this->paymentAccount($order->merchantAccount->code);
+        $paymentAccount = $this->paymentAccount($order->merchantAccount->code, $payment->provider);
         if ($paymentAccount['organization_id'] < 1 || blank($paymentAccount['account_number'])) {
             throw new RuntimeException("SalesDrive payment account is not configured for merchant {$order->merchantAccount->code}.");
         }
@@ -107,8 +107,18 @@ class SalesDriveSyncService
         $order->update(['salesdrive_paid_at' => now(), 'salesdrive_sync_error' => null]);
     }
 
-    private function paymentAccount(string $merchantCode): array
+    private function paymentAccount(string $merchantCode, string $provider): array
     {
+        $providerAccounts = config('services.salesdrive.provider_payment_accounts', []);
+        if (is_array($providerAccounts) && $providerAccounts !== []) {
+            $account = data_get($providerAccounts, "{$merchantCode}.{$provider}");
+
+            return is_array($account) ? [
+                'organization_id' => (int) ($account['organization_id'] ?? 0),
+                'account_number' => (string) ($account['account_number'] ?? ''),
+            ] : ['organization_id' => 0, 'account_number' => ''];
+        }
+
         $accounts = config('services.salesdrive.payment_accounts', []);
         $account = data_get($accounts, $merchantCode);
         if (is_array($account)) {
