@@ -97,7 +97,9 @@ class SalesDriveSyncService
             'timezone' => config('app.timezone'),
             'accountNumber' => $paymentAccount['account_number'],
             'sum' => $payment->amount / 100,
-            'description' => ($payment->provider === 'wayforpay' ? 'Передплата WayForPay за ' : 'Передоплата Mono за ').$order->number,
+            'description' => $payment->provider === 'wayforpay'
+                ? 'Передплата WayForPay за замовлення №'.$order->number
+                : 'Оплата за замовлення №'.$order->number,
             'uniqueId' => 'lamari-'.$payment->provider.'-'.$payment->idempotency_key,
             'orderId' => $order->salesdrive_order_id,
             'orderExternalId' => $order->number,

@@ -90,6 +90,7 @@ class SalesDriveSyncTest extends TestCase
             && $request['orderId'] === 321
             && $request['orderExternalId'] === 'LAM-SD-TEST'
             && $request['sum'] === 1
+            && $request['description'] === 'Оплата за замовлення №LAM-SD-TEST'
             && str_starts_with($request['uniqueId'], 'lamari-mono-'));
         Http::assertSentCount(7);
     }
@@ -127,6 +128,7 @@ class SalesDriveSyncTest extends TestCase
         Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
             && $request['organizationId'] === 5
             && $request['accountNumber'] === 'wayforpay-popova'
+            && $request['description'] === 'Передплата WayForPay за замовлення №LAM-SD-POPOVA'
             && $request['orderId'] === 401);
         Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
             && $request['organizationId'] === 3
