@@ -3268,10 +3268,6 @@ body.cart-is-open {
     white-space: nowrap;
     font-size: 0.8rem;
 }
-.drawer-item-calculation > b {
-    color: #817770;
-    font-weight: 400;
-}
 .drawer-item-calculation strong {
     margin-left: auto;
     font-size: 0.92rem;
