@@ -46,7 +46,11 @@ onUnmounted(() => {
   window.visualViewport?.removeEventListener('resize', updateHeaderPosition);
 });
 watch(() => page.props.flash?.cartOpen, value => { if (value) cartOpen.value = true; });
-const syncCartScrollLock = () => document.body.classList.toggle('cart-is-open', cartOpen.value);
+const syncCartScrollLock = () => {
+  document.body.classList.toggle('cart-is-open', cartOpen.value);
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    ?.setAttribute('content', cartOpen.value ? '#ffffff' : '#f5efe7');
+};
 watch(cartOpen, syncCartScrollLock);
 const money = (amount: number) => (amount / 100).toLocaleString('uk-UA');
 const cartDiscount = () => page.props.cartPreview.items.reduce((sum:number, item:any) => sum + (item.discount_total || 0), 0);
@@ -95,6 +99,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleEscape);
   document.body.classList.remove('cart-is-open');
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', '#f5efe7');
 });
 </script>
 
