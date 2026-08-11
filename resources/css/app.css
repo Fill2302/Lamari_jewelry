@@ -1856,7 +1856,7 @@ nav {
     flex-basis: calc((100% - 1.35rem) / 4);
   }
   .buy-panel .complete-look-image {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1.12;
     border-radius: 8px;
   }
   .buy-panel .complete-look-image button { display: none; }
@@ -3406,12 +3406,12 @@ body.cart-is-open {
     object-fit: cover;
 }
 .cart-recommendation-card a span {
-    display: -webkit-box;
-    min-height: 3.4rem;
+    display: block;
+    min-width: 0;
     padding: 0.65rem 0.65rem 0;
     overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font: 400 0.78rem/1.35 Georgia, serif;
 }
 .cart-recommendation-card > div {
