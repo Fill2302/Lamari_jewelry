@@ -3273,18 +3273,13 @@ body.cart-is-open {
 }
 .drawer-item-calculation {
     display: grid;
-    grid-template-columns: 53px 8px 66px 12px minmax(45px, 1fr);
+    grid-template-columns: 53px 80px minmax(45px, 1fr);
     align-items: center;
     gap: 4px;
     width: 100%;
     margin-top: auto;
     white-space: nowrap;
     font-size: 0.8rem;
-}
-.drawer-item-calculation i {
-    color: #817770;
-    font-style: normal;
-    text-align: center;
 }
 .drawer-item-calculation strong {
     text-align: right;
@@ -3296,9 +3291,9 @@ body.cart-is-open {
     border-radius: 6px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    width: 66px;
+    width: 80px;
     margin-top: auto;
-    height: 30px;
+    height: 36px;
 }
 .qty button,
 .qty span {
@@ -3534,7 +3529,7 @@ body.cart-is-open {
         font-size: 0.96rem;
     }
     .drawer-item-calculation {
-        grid-template-columns: 53px 8px 66px 12px minmax(45px, 1fr);
+        grid-template-columns: 53px 80px minmax(45px, 1fr);
         gap: 4px;
         font-size: 0.67rem;
     }
@@ -3542,8 +3537,8 @@ body.cart-is-open {
         font-size: 0.75rem;
     }
     .qty {
-        width: 66px;
-        height: 30px;
+        width: 80px;
+        height: 36px;
         font-size: 0.68rem;
     }
     .cart-drawer-footer {
