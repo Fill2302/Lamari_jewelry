@@ -69,7 +69,7 @@ class CheckoutService
             if ($deposit && $amountDue <= 15000) {
                 throw new RuntimeException('Deposit payment requires an order total above 150 UAH.');
             }
-            $number = (string) DB::table('order_number_sequences')->insertGetId(['created_at' => now()]);
+            $number = $this->nextOrderNumber();
             $order = Order::create([...$customer, 'number' => $number, 'merchant_account_id' => $merchant->id, 'legal_entity_id' => $merchant->legal_entity_id, 'payment_method' => $paymentMethod, 'payment_destination' => $paymentDestination, 'status' => 'pending_payment', 'payment_status' => 'pending', 'promo_code_id' => $promo?->id, 'subtotal_amount' => $total, 'discount_amount' => $promoDiscount, 'total_amount' => $amountDue, 'prepaid_amount' => 0, 'cod_amount' => $deposit ? $amountDue - 15000 : 0, 'currency' => 'UAH']);
             if ($promo) {
                 $promo->increment('used_count');
@@ -95,5 +95,14 @@ class CheckoutService
         $provider = $payment->provider === 'wayforpay' ? $this->wayForPay : $this->provider;
 
         return [$order, $provider->createPayment($payment)];
+    }
+
+    private function nextOrderNumber(): string
+    {
+        do {
+            $number = (string) DB::table('order_number_sequences')->insertGetId(['created_at' => now()]);
+        } while (Order::query()->where('number', $number)->exists());
+
+        return $number;
     }
 }

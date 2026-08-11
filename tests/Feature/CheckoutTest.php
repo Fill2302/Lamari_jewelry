@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\LegalEntity;
 use App\Models\MerchantAccount;
+use App\Models\Order;
 use App\Models\PaymentRoutingSetting;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\PromoCode;
 use App\Services\CheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -98,6 +100,34 @@ class CheckoutTest extends TestCase
 
         $this->assertSame('1', $first->number);
         $this->assertSame('2', $second->number);
+    }
+
+    public function test_order_number_skips_numbers_that_already_exist_after_database_restore(): void
+    {
+        $variant = $this->variant();
+        $merchant = MerchantAccount::query()->firstOrFail();
+        Order::create([
+            'number' => '10',
+            'merchant_account_id' => $merchant->id,
+            'legal_entity_id' => $merchant->legal_entity_id,
+            'email' => 'existing@example.com',
+            'phone' => '1',
+            'customer_name' => 'Existing order',
+            'shipping_address' => [],
+            'subtotal_amount' => 10000,
+            'total_amount' => 10000,
+        ]);
+        foreach (range(1, 9) as $id) {
+            DB::table('order_number_sequences')->insert(['id' => $id, 'created_at' => now()]);
+        }
+
+        [$order] = $this->app->make(CheckoutService::class)->create(
+            ['customer_name' => 'Filip', 'email' => 'f@example.com', 'phone' => '1', 'shipping_address' => []],
+            [['variant' => $variant, 'quantity' => 1]],
+        );
+
+        $this->assertSame('11', $order->number);
+        $this->assertSame(11, DB::table('order_number_sequences')->max('id'));
     }
 
     public function test_order_fails_when_stock_is_insufficient(): void
