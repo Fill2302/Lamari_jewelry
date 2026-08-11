@@ -15,8 +15,16 @@ return [
         'default' => env('PAYMENT_PROVIDER', 'fake'),
         'fake_secret' => env('FAKE_PAYMENT_SECRET', 'lamari-local-fake-secret'),
         'mono_token' => env('MONO_MERCHANT_TOKEN'),
+        'mono_tokens' => [
+            'mono' => env('MONO_FOP2_MERCHANT_TOKEN', env('MONO_MERCHANT_TOKEN')),
+            'privat' => env('MONO_FOP3_MERCHANT_TOKEN'),
+        ],
         'mono_base_url' => env('MONO_API_BASE_URL', 'https://api.monobank.ua'),
         'mono_public_key' => env('MONO_WEBHOOK_PUBLIC_KEY'),
+        'mono_public_keys' => [
+            'mono' => env('MONO_FOP2_WEBHOOK_PUBLIC_KEY', env('MONO_WEBHOOK_PUBLIC_KEY')),
+            'privat' => env('MONO_FOP3_WEBHOOK_PUBLIC_KEY'),
+        ],
         'wayforpay_url' => env('WAYFORPAY_URL', 'https://secure.wayforpay.com/pay'),
         'wayforpay_domain' => env('WAYFORPAY_DOMAIN', 'test.lamari.jewelry'),
         'wayforpay_merchants' => json_decode((string) env('WAYFORPAY_MERCHANTS_JSON', '{}'), true) ?: [],
@@ -28,6 +36,17 @@ return [
         'source' => env('SALESDRIVE_SOURCE', 'test.lamari.jewelry'),
         'orders_key' => env('SALESDRIVE_ORDERS_API_KEY'),
         'payments_key' => env('SALESDRIVE_PAYMENTS_API_KEY'),
+        'payment_accounts' => (static function (): array {
+            $encoded = (string) env('SALESDRIVE_PAYMENT_ACCOUNTS_B64', '');
+            if ($encoded === '') {
+                return [];
+            }
+
+            $decoded = base64_decode($encoded, true);
+            $accounts = $decoded === false ? null : json_decode($decoded, true);
+
+            return is_array($accounts) ? $accounts : [];
+        })(),
         'pending_status' => env('SALESDRIVE_PENDING_STATUS', 'Оплата'),
         'paid_status' => env('SALESDRIVE_PAID_STATUS', 'Підтверджено'),
         'deposit_status' => env('SALESDRIVE_DEPOSIT_STATUS', 'Підтверджено'),

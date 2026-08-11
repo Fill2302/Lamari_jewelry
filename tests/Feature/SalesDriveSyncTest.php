@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\TestCase;
 
 class SalesDriveSyncTest extends TestCase
@@ -93,6 +94,55 @@ class SalesDriveSyncTest extends TestCase
         Http::assertSentCount(7);
     }
 
+    public function test_routes_each_merchant_to_its_own_salesdrive_account(): void
+    {
+        config(['services.salesdrive.payment_accounts' => [
+            'mono-primary' => ['organization_id' => 5, 'account_number' => 'fop-popova'],
+            'mono-fop-3' => ['organization_id' => 3, 'account_number' => 'fop-hrushchenko'],
+        ]]);
+        $paymentId = 700;
+        Http::fake(function ($request) use (&$paymentId) {
+            return match ($request->url()) {
+                'https://lamari.salesdrive.me/api/statuses/' => Http::response(['success' => true, 'data' => [['id' => 12, 'name' => 'Підтверджено']]]),
+                'https://lamari.salesdrive.me/api/order/update/' => Http::response(['success' => true]),
+                'https://lamari.salesdrive.me/api/payment/' => Http::response(['success' => true, 'data' => ['paymentId' => $paymentId++]]),
+                default => Http::response([], 404),
+            };
+        });
+        [$popovaOrder, $popovaPayment] = $this->records('mono-primary', 'LAM-SD-POPOVA');
+        [$hrushchenkoOrder, $hrushchenkoPayment] = $this->records('mono-fop-3', 'LAM-SD-HRUSHCHENKO');
+        $popovaOrder->update(['salesdrive_order_id' => 401, 'salesdrive_created_at' => now()]);
+        $hrushchenkoOrder->update(['salesdrive_order_id' => 402, 'salesdrive_created_at' => now()]);
+
+        $service = app(SalesDriveSyncService::class);
+        $service->syncPaid($popovaPayment);
+        $service->syncPaid($hrushchenkoPayment);
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
+            && $request['organizationId'] === 5
+            && $request['accountNumber'] === 'fop-popova'
+            && $request['orderId'] === 401);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
+            && $request['organizationId'] === 3
+            && $request['accountNumber'] === 'fop-hrushchenko'
+            && $request['orderId'] === 402);
+    }
+
+    public function test_does_not_fall_back_to_popova_when_fop3_mapping_is_missing(): void
+    {
+        config(['services.salesdrive.payment_accounts' => [
+            'mono-primary' => ['organization_id' => 5, 'account_number' => 'fop-popova'],
+        ]]);
+        $this->fakeSalesDrive();
+        [$order, $payment] = $this->records('mono-fop-3', 'LAM-SD-UNMAPPED-FOP3');
+        $order->update(['salesdrive_order_id' => 403, 'salesdrive_created_at' => now()]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('SalesDrive payment account is not configured for merchant mono-fop-3.');
+
+        app(SalesDriveSyncService::class)->syncPaid($payment);
+    }
+
     public function test_retry_after_status_failure_does_not_create_a_duplicate_order(): void
     {
         $updates = 0;
@@ -131,12 +181,13 @@ class SalesDriveSyncTest extends TestCase
         });
     }
 
-    private function records(): array
+    private function records(string $merchantCode = 'mono-sd-test', string $orderNumber = 'LAM-SD-TEST'): array
     {
-        $entity = LegalEntity::create(['name' => 'Test FOP']);
-        $merchant = MerchantAccount::create(['legal_entity_id' => $entity->id, 'provider' => 'mono', 'code' => 'mono-sd-test', 'is_default' => true]);
+        $merchant = MerchantAccount::where('code', $merchantCode)->first();
+        $entity = $merchant?->legalEntity ?? LegalEntity::create(['name' => 'Test FOP']);
+        $merchant ??= MerchantAccount::create(['legal_entity_id' => $entity->id, 'provider' => 'mono', 'code' => $merchantCode, 'is_default' => true]);
         $order = Order::create([
-            'number' => 'LAM-SD-TEST', 'merchant_account_id' => $merchant->id, 'legal_entity_id' => $entity->id,
+            'number' => $orderNumber, 'merchant_account_id' => $merchant->id, 'legal_entity_id' => $entity->id,
             'email' => 'buyer@example.test', 'phone' => '+380000000000', 'customer_name' => 'Філіп Сокольський',
             'shipping_address' => ['city' => 'Київ', 'address' => 'Відділення №12'],
             'marketing_attribution' => ['last_touch' => ['utm_source' => 'instagram', 'landing_url' => 'https://test.lamari.jewelry/products/test']],
