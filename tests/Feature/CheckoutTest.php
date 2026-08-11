@@ -213,4 +213,52 @@ class CheckoutTest extends TestCase
 
         $this->assertSame('mono', $order->payment_destination);
     }
+
+    public function test_fop2_product_selects_the_fop2_merchant_account(): void
+    {
+        config(['services.payments.default' => 'fake']);
+        $fop2Entity = LegalEntity::create(['name' => 'ФОП-2']);
+        $fop2Merchant = MerchantAccount::create([
+            'legal_entity_id' => $fop2Entity->id,
+            'provider' => 'fake',
+            'code' => 'fake-fop-2',
+            'payment_destination' => 'mono',
+            'is_default' => true,
+        ]);
+        $variant = $this->variant();
+        $variant->product->update(['payment_destination' => 'mono']);
+
+        [$order] = $this->app->make(CheckoutService::class)->create(
+            ['customer_name' => 'Filip', 'email' => 'f@example.com', 'phone' => '1', 'shipping_address' => []],
+            [['variant' => $variant, 'quantity' => 1]],
+        );
+
+        $this->assertSame('mono', $order->payment_destination);
+        $this->assertSame($fop2Merchant->id, $order->merchant_account_id);
+        $this->assertSame($fop2Entity->id, $order->legal_entity_id);
+    }
+
+    public function test_fop3_product_selects_the_fop3_merchant_account(): void
+    {
+        config(['services.payments.default' => 'fake']);
+        $fop3Entity = LegalEntity::create(['name' => 'ФОП-3']);
+        $fop3Merchant = MerchantAccount::create([
+            'legal_entity_id' => $fop3Entity->id,
+            'provider' => 'fake',
+            'code' => 'fake-fop-3',
+            'payment_destination' => 'privat',
+            'is_default' => true,
+        ]);
+        $variant = $this->variant();
+        $variant->product->update(['payment_destination' => 'privat']);
+
+        [$order] = $this->app->make(CheckoutService::class)->create(
+            ['customer_name' => 'Filip', 'email' => 'f@example.com', 'phone' => '1', 'shipping_address' => []],
+            [['variant' => $variant, 'quantity' => 1]],
+        );
+
+        $this->assertSame('privat', $order->payment_destination);
+        $this->assertSame($fop3Merchant->id, $order->merchant_account_id);
+        $this->assertSame($fop3Entity->id, $order->legal_entity_id);
+    }
 }

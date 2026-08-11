@@ -64,7 +64,7 @@ class CheckoutService
             $paymentDestination = $destinations->contains('privat') && $destinations->contains('mono')
                 ? $mixedDestination
                 : ($destinations->contains('privat') ? 'privat' : ($destinations->contains('mono') ? 'mono' : 'unassigned'));
-            $merchant = $this->selector->select($amountDue);
+            $merchant = $this->selector->select($amountDue, $paymentDestination);
             $deposit = $paymentMethod === 'wayforpay_deposit';
             if ($deposit && $amountDue <= 15000) {
                 throw new RuntimeException('Deposit payment requires an order total above 150 UAH.');
