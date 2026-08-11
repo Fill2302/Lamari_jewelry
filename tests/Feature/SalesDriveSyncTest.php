@@ -128,7 +128,7 @@ class SalesDriveSyncTest extends TestCase
         Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
             && $request['organizationId'] === 5
             && $request['accountNumber'] === 'wayforpay-popova'
-            && $request['description'] === 'Передплата WayForPay за замовлення №LAM-SD-POPOVA'
+            && $request['description'] === 'Передплата за замовлення №LAM-SD-POPOVA'
             && $request['orderId'] === 401);
         Http::assertSent(fn ($request): bool => $request->url() === 'https://lamari.salesdrive.me/api/payment/'
             && $request['organizationId'] === 3
