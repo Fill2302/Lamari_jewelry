@@ -46,6 +46,8 @@ onUnmounted(() => {
   window.visualViewport?.removeEventListener('resize', updateHeaderPosition);
 });
 watch(() => page.props.flash?.cartOpen, value => { if (value) cartOpen.value = true; });
+const syncCartScrollLock = () => document.body.classList.toggle('cart-is-open', cartOpen.value);
+watch(cartOpen, syncCartScrollLock);
 const money = (amount: number) => (amount / 100).toLocaleString('uk-UA');
 const cartDiscount = () => page.props.cartPreview.items.reduce((sum:number, item:any) => sum + (item.discount_total || 0), 0);
 const asset = (url?: string) => !url ? '' : url.startsWith('http') ? url : `/storage/${url}`;
@@ -56,6 +58,13 @@ const displaySku = (variant:any) => /^\d+\s*см$/iu.test(variant?.name || '')
 const setQuantity = (item:any, quantity:number) => router.put(`/cart/${item.variant.id}`, { quantity }, { preserveScroll: true });
 const setVariant = (item:any, variantId:number) => router.put(`/cart/${item.variant.id}/variant`, { variant_id: variantId }, { preserveScroll: true });
 const remove = (item:any) => router.delete(`/cart/${item.variant.id}`, { preserveScroll: true });
+const relatedVariant = (product:any) => product.variants?.find((variant:any) => variant.is_active && variant.stock_on_hand > variant.stock_reserved);
+const relatedImage = (product:any) => asset(product.media?.find((item:any) => item.type === 'image')?.url || product.image_url);
+const relatedPrice = (product:any) => relatedVariant(product)?.effective_price_amount ?? relatedVariant(product)?.price_amount ?? 0;
+const addRelated = (product:any) => {
+  const variant = relatedVariant(product);
+  if (variant) router.post(`/cart/${variant.id}`, { quantity: 1 }, { preserveScroll: true });
+};
 const toggleCategory = (categoryId:number) => {
   expandedCategories.value = expandedCategories.value.includes(categoryId)
     ? expandedCategories.value.filter(id => id !== categoryId)
@@ -81,8 +90,14 @@ const handleEscape = (event: KeyboardEvent) => {
   cartOpen.value = false;
   menuOpen.value = false;
 };
-onMounted(() => window.addEventListener('keydown', handleEscape));
-onUnmounted(() => window.removeEventListener('keydown', handleEscape));
+onMounted(() => {
+  window.addEventListener('keydown', handleEscape);
+  syncCartScrollLock();
+});
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleEscape);
+  document.body.classList.remove('cart-is-open');
+});
 </script>
 
 <template>
@@ -205,14 +220,25 @@ onUnmounted(() => window.removeEventListener('keydown', handleEscape));
       </button>
     </div>
     <div v-if="!page.props.cartPreview.items.length" class="cart-drawer-empty"><p>У кошику ще немає прикрас.</p><button @click="cartOpen=false;menuOpen=true">Перейти до каталогу</button></div>
-    <div v-else class="cart-drawer-body">
-      <article v-for="item in page.props.cartPreview.items" :key="item.variant.id" class="drawer-item">
-        <img :src="itemImage(item)" :alt="item.variant.product.name" />
-        <div class="drawer-item-info"><Link :href="`/products/${item.variant.product.slug}`" @click="cartOpen=false">{{ item.variant.product.name }}</Link><label class="cart-size">Довжина<select :value="item.variant.id" @change="setVariant(item, Number(($event.target as HTMLSelectElement).value))"><option v-for="variant in item.variant.product.variants" :key="variant.id" :value="variant.id" :disabled="!variant.is_active || variant.stock_on_hand <= variant.stock_reserved">{{ variant.name }}</option></select></label><small>Артикул {{ displaySku(item.variant) }}</small><div class="qty"><button @click="setQuantity(item,item.quantity-1)">−</button><span>{{ item.quantity }}</span><button @click="setQuantity(item,item.quantity+1)" :disabled="item.quantity >= item.variant.stock_on_hand-item.variant.stock_reserved">+</button></div></div>
-        <div class="drawer-item-price"><div class="discounted-price"><span v-if="item.discount_total" class="discount-label">-{{ item.variant.discount_percentage }}%</span><del v-if="item.discount_total">{{ money(item.original_total) }} ₴</del><b>{{ money(item.total) }} ₴</b></div><button @click="remove(item)">Видалити</button></div>
-      </article>
+    <div v-else class="cart-drawer-scroll">
+      <div class="cart-drawer-body">
+        <article v-for="item in page.props.cartPreview.items" :key="item.variant.id" class="drawer-item">
+          <img :src="itemImage(item)" :alt="item.variant.product.name" />
+          <div class="drawer-item-info"><Link :href="`/products/${item.variant.product.slug}`" @click="cartOpen=false">{{ item.variant.product.name }}</Link><small>Артикул {{ displaySku(item.variant) }}</small><label class="cart-size">Довжина<select :value="item.variant.id" @change="setVariant(item, Number(($event.target as HTMLSelectElement).value))"><option v-for="variant in item.variant.product.variants" :key="variant.id" :value="variant.id" :disabled="!variant.is_active || variant.stock_on_hand <= variant.stock_reserved">{{ variant.name }}</option></select></label><div class="drawer-item-calculation"><span>{{ money(item.variant.effective_price_amount ?? item.variant.price_amount) }} ₴</span><b aria-hidden="true">×</b><div class="qty"><button aria-label="Зменшити кількість" @click="setQuantity(item,item.quantity-1)">−</button><span>{{ item.quantity }}</span><button aria-label="Збільшити кількість" @click="setQuantity(item,item.quantity+1)" :disabled="item.quantity >= item.variant.stock_on_hand-item.variant.stock_reserved">+</button></div><b aria-hidden="true">=</b><strong>{{ money(item.total) }} ₴</strong></div></div>
+          <button class="drawer-item-remove" aria-label="Видалити товар" @click="remove(item)">×</button>
+        </article>
+      </div>
+      <div class="cart-drawer-footer"><p class="delivery-note">Вартість доставки буде розрахована під час оформлення.</p><div v-if="cartDiscount()" class="drawer-discount"><span>Ваша знижка</span><b>− {{ money(cartDiscount()) }} ₴</b></div><div class="drawer-subtotal"><span>Разом</span><b>{{ money(page.props.cartPreview.subtotal) }} ₴</b></div><Link href="/checkout" class="button drawer-checkout" @click="cartOpen=false">Оформити замовлення</Link></div>
+      <section v-if="page.props.cartPreview.recommendations?.length" class="cart-recommendations" aria-labelledby="cart-recommendations-title">
+        <h3 id="cart-recommendations-title">Доповнити образ</h3>
+        <div class="cart-recommendations-track">
+          <article v-for="product in page.props.cartPreview.recommendations" :key="product.id" class="cart-recommendation-card">
+            <Link :href="`/products/${product.slug}`" @click="cartOpen=false"><img :src="relatedImage(product)" :alt="product.name"><span>{{ product.name }}</span></Link>
+            <div><b>{{ money(relatedPrice(product)) }} ₴</b><button type="button" :disabled="!relatedVariant(product)" :aria-label="`Додати ${product.name} у кошик`" @click="addRelated(product)"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 9h16l-1 14H7L5 9Z"/><path d="M10 9V7a4 4 0 0 1 8 0v2M21 19h6M24 16v6"/></svg></button></div>
+          </article>
+        </div>
+      </section>
     </div>
-    <div v-if="page.props.cartPreview.items.length" class="cart-drawer-footer"><p class="delivery-note">Вартість доставки буде розрахована під час оформлення.</p><div v-if="cartDiscount()" class="drawer-discount"><span>Ваша знижка</span><b>− {{ money(cartDiscount()) }} ₴</b></div><div class="drawer-subtotal"><span>Разом</span><b>{{ money(page.props.cartPreview.subtotal) }} ₴</b></div><Link href="/checkout" class="button drawer-checkout" @click="cartOpen=false">Оформити замовлення</Link><Link href="/cart" class="view-cart" @click="cartOpen=false">Переглянути кошик</Link></div>
   </aside>
 
   <div v-if="page.props.flash?.success" class="notice">{{ page.props.flash.success }}</div>

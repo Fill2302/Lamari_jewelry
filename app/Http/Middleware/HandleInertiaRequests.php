@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Category;
+use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -24,10 +25,28 @@ class HandleInertiaRequests extends Middleware
             ],
             'cartPreview' => function () use ($cart) {
                 $items = $cart->items();
+                $productIds = collect($items)->pluck('variant.product_id')->unique()->values();
+                $recommendations = $productIds->isEmpty()
+                    ? collect()
+                    : Product::query()
+                        ->whereIn('id', $productIds)
+                        ->with(['completeLookProducts' => fn ($query) => $query
+                            ->where('products.is_active', true)
+                            ->whereHas('variants', fn ($variants) => $variants
+                                ->where('is_active', true)
+                                ->whereColumn('stock_on_hand', '>', 'stock_reserved'))
+                            ->with(['variants', 'media'])])
+                        ->get()
+                        ->flatMap->completeLookProducts
+                        ->whereNotIn('id', $productIds)
+                        ->unique('id')
+                        ->take(8)
+                        ->values();
 
                 return [
                     'items' => $items,
                     'subtotal' => collect($items)->sum('total'),
+                    'recommendations' => $recommendations,
                 ];
             },
             'catalogMenu' => fn () => Category::whereNull('parent_id')->where('is_active', true)
