@@ -52,9 +52,7 @@ const money = (amount: number) => (amount / 100).toLocaleString('uk-UA');
 const cartDiscount = () => page.props.cartPreview.items.reduce((sum:number, item:any) => sum + (item.discount_total || 0), 0);
 const asset = (url?: string) => !url ? '' : url.startsWith('http') ? url : `/storage/${url}`;
 const itemImage = (item: any) => asset(item.variant.product.media?.find((m:any) => m.type === 'image')?.url || item.variant.product.image_url);
-const displaySku = (variant:any) => /^\d+\s*см$/iu.test(variant?.name || '')
-  ? String(variant?.sku || '').replace(/-\d+$/u, '')
-  : String(variant?.sku || '');
+const displaySku = (variant:any) => String(variant?.sku || '').replace(/-\d+(?:[.,]\d+)?$/u, '');
 const setQuantity = (item:any, quantity:number) => router.put(`/cart/${item.variant.id}`, { quantity }, { preserveScroll: true });
 const setVariant = (item:any, variantId:number) => router.put(`/cart/${item.variant.id}/variant`, { variant_id: variantId }, { preserveScroll: true });
 const remove = (item:any) => router.delete(`/cart/${item.variant.id}`, { preserveScroll: true });
@@ -128,7 +126,7 @@ onUnmounted(() => {
       <button type="button" aria-label="Пошук у каталозі" class="header-icon" @click="openSearch">
         <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
       </button>
-      <Link href="/catalog" :aria-label="`Обране: ${favoriteCount}`" class="header-icon icon-with-count">
+      <Link href="/favorites" :aria-label="`Вподобане: ${favoriteCount}`" class="header-icon icon-with-count">
         <svg viewBox="0 0 24 24"><path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
         <small>{{ favoriteCount }}</small>
       </Link>
