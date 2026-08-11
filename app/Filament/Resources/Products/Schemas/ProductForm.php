@@ -25,14 +25,14 @@ class ProductForm
                     ->relationship('category', 'name')
                     ->required(),
                 Select::make('payment_destination')
-                    ->label('Банк для онлайн-оплати')
+                    ->label('ФОП для онлайн-оплати')
                     ->options([
                         'unassigned' => 'Ще не визначено',
-                        'mono' => 'monobank',
-                        'privat' => 'ПриватБанк',
+                        'mono' => 'ФОП-2 — ФОП Попова Владислава Ігорівна',
+                        'privat' => 'ФОП-3 — ФОП Грущенко Аліна Денисівна',
                     ])
                     ->default('unassigned')
-                    ->helperText('Визначає, на який платіжний акаунт буде направлене онлайн-замовлення з цим товаром.')
+                    ->helperText('Визначає, на рахунок якого ФОП буде направлене онлайн-замовлення з цим товаром.')
                     ->required(),
                 TextInput::make('catalog_position')
                     ->label('Місце в загальному каталозі')

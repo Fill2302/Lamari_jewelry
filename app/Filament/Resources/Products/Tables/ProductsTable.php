@@ -42,11 +42,11 @@ class ProductsTable
                         ->whereHas('variants', fn (Builder $variants): Builder => $variants
                             ->where('sku', 'like', "%{$search}%"))),
                 SelectColumn::make('payment_destination')
-                    ->label('Банк оплати')
+                    ->label('ФОП оплати')
                     ->options([
                         'unassigned' => 'Не визначено',
-                        'mono' => 'monobank',
-                        'privat' => 'ПриватБанк',
+                        'mono' => 'ФОП-2 — ФОП Попова Владислава Ігорівна',
+                        'privat' => 'ФОП-3 — ФОП Грущенко Аліна Денисівна',
                     ]),
                 TextInputColumn::make('catalog_position')
                     ->label('Місце в каталозі')
@@ -103,11 +103,11 @@ class ProductsTable
                     ->searchable()
                     ->preload(),
                 SelectFilter::make('payment_destination')
-                    ->label('Банк оплати')
+                    ->label('ФОП оплати')
                     ->options([
                         'unassigned' => 'Не визначено',
-                        'mono' => 'monobank',
-                        'privat' => 'ПриватБанк',
+                        'mono' => 'ФОП-2 — ФОП Попова Владислава Ігорівна',
+                        'privat' => 'ФОП-3 — ФОП Грущенко Аліна Денисівна',
                     ]),
                 SelectFilter::make('attribute_value_id')
                     ->label('Характеристика товару')
@@ -136,14 +136,14 @@ class ProductsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('setPaymentDestination')
-                        ->label('Змінити банк оплати')
+                        ->label('Змінити ФОП оплати')
                         ->schema([
                             Select::make('payment_destination')
-                                ->label('Банк для онлайн-оплати')
+                                ->label('ФОП для онлайн-оплати')
                                 ->options([
                                     'unassigned' => 'Ще не визначено',
-                                    'mono' => 'monobank',
-                                    'privat' => 'ПриватБанк',
+                                    'mono' => 'ФОП-2 — ФОП Попова Владислава Ігорівна',
+                                    'privat' => 'ФОП-3 — ФОП Грущенко Аліна Денисівна',
                                 ])
                                 ->required(),
                         ])

@@ -28,13 +28,13 @@ class PaymentRoutingSettingResource extends Resource
     {
         return $schema->components([
             Section::make('Змішаний кошик')
-                ->description('Застосовується, коли в одному замовленні одночасно є товари monobank і ПриватБанку.')
+                ->description('Застосовується, коли в одному замовленні одночасно є товари ФОП-2 (ФОП Попова) і ФОП-3 (ФОП Грущенко).')
                 ->schema([
                     Radio::make('mixed_cart_destination')
                         ->label('Куди направляти всю оплату')
                         ->options([
-                            'mono' => 'monobank',
-                            'privat' => 'ПриватБанк',
+                            'mono' => 'ФОП-2 — ФОП Попова Владислава Ігорівна',
+                            'privat' => 'ФОП-3 — ФОП Грущенко Аліна Денисівна',
                         ])
                         ->default('privat')
                         ->inline()
@@ -46,8 +46,10 @@ class PaymentRoutingSettingResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('mixed_cart_destination')->label('Банк для змішаного кошика')
-                ->formatStateUsing(fn (string $state): string => $state === 'mono' ? 'monobank' : 'ПриватБанк'),
+            TextColumn::make('mixed_cart_destination')->label('ФОП для змішаного кошика')
+                ->formatStateUsing(fn (string $state): string => $state === 'mono'
+                    ? 'ФОП-2 — ФОП Попова Владислава Ігорівна'
+                    : 'ФОП-3 — ФОП Грущенко Аліна Денисівна'),
         ])->recordActions([EditAction::make()]);
     }
 

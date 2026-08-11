@@ -21,11 +21,11 @@ class OrdersTable
                     ->sortable(),
                 TextColumn::make('merchantAccount.code')->label('Магазин'),
                 TextColumn::make('payment_destination')
-                    ->label('Банк оплати')
+                    ->label('ФОП оплати')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'mono' => 'monobank',
-                        'privat' => 'ПриватБанк',
+                        'mono' => 'ФОП-2 — ФОП Попова Владислава Ігорівна',
+                        'privat' => 'ФОП-3 — ФОП Грущенко Аліна Денисівна',
                         default => 'Не визначено',
                     }),
                 TextColumn::make('legal_entity_id')
