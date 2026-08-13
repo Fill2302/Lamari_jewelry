@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { Head, useForm, Link, router } from '@inertiajs/vue3';
+import { Head, useForm, Link, router, usePage } from '@inertiajs/vue3';
 import StoreLayout from '../Layouts/StoreLayout.vue';
 const p = defineProps<{ product: any, recommendedProducts: any[], bundleProducts: any[], productCardSetting?: any }>();
 const monoInstallmentsIcon = '/images/payment/mono-installments.svg';
@@ -375,15 +375,34 @@ const sizeGuideContent = computed(() => ({
     alt: 'Як визначити розмір каблучки',
   },
 }[sizeGuideKind.value || 'necklace']));
-const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.product.name, image: media.value.filter((m:any)=>m.type==='image').map((m:any)=>asset(m.url)), description: p.product.description, sku: productSku.value, offers: { '@type': 'Offer', priceCurrency: 'UAH', price: (p.product.variants[0]?.effective_price_amount ?? p.product.variants[0]?.price_amount) / 100, availability: 'https://schema.org/InStock' } };
+const siteUrl = computed(() => String((usePage().props as any).siteUrl || '').replace(/\/$/, ''));
+const canonicalUrl = computed(() => `${siteUrl.value}/products/${p.product.slug}`);
+const offerVariant = computed(() => p.product.variants.find((variant:any) => variant.is_active) || p.product.variants[0]);
+const schema = computed(() => ({
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: p.product.name,
+  image: media.value.filter((m:any)=>m.type==='image').map((m:any)=>asset(m.url)),
+  description: p.product.seo_description || p.product.description,
+  sku: productSku.value,
+  brand: { '@type': 'Brand', name: 'Lamari Jewelry' },
+  offers: {
+    '@type': 'Offer',
+    url: canonicalUrl.value,
+    priceCurrency: 'UAH',
+    price: (offerVariant.value?.effective_price_amount ?? offerVariant.value?.price_amount ?? 0) / 100,
+    availability: offerVariant.value?.stock_on_hand > offerVariant.value?.stock_reserved ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    itemCondition: 'https://schema.org/NewCondition',
+  },
+}));
 </script>
 
 <template>
   <Head>
     <title>{{ product.seo_title || product.name }}</title>
     <meta name="description" :content="product.seo_description || product.description" />
-    <link rel="canonical" :href="`http://localhost/products/${product.slug}`" />
-    <meta property="og:type" content="product" /><meta property="og:title" :content="product.name" />
+    <link rel="canonical" :href="canonicalUrl" />
+    <meta property="og:type" content="product" /><meta property="og:title" :content="product.name" /><meta property="og:url" :content="canonicalUrl" />
     <component is="script" type="application/ld+json">{{ JSON.stringify(schema) }}</component>
   </Head>
   <StoreLayout>

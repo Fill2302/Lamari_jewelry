@@ -18,6 +18,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'siteUrl' => rtrim((string) config('app.url'), '/'),
             'cartCount' => collect($request->session()->get('cart', []))->sum('quantity'),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

@@ -2,6 +2,10 @@
 
 return [
 
+    'google' => [
+        'tag_manager_id' => env('GOOGLE_TAG_MANAGER_ID'),
+    ],
+
     'virtual_try_on' => [
         'enabled' => env('VIRTUAL_TRY_ON_ENABLED', false),
         'rate_limit_enabled' => env('VIRTUAL_TRY_ON_RATE_LIMIT_ENABLED', false),

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import StoreLayout from '../Layouts/StoreLayout.vue';
 
 const props = defineProps<{ categories: any[], newProducts:any[], hitProducts:any[], homepage:any }>();
 
 const instagramUrl = 'https://www.instagram.com/lamari_jewelry/';
+const siteUrl = computed(() => String((usePage().props as any).siteUrl || '').replace(/\/$/, ''));
 const openFaq = ref<number | null>(null);
 const addingProduct = ref<number | null>(null);
 const asset = (url:string) => url?.startsWith('http') || url?.startsWith('/') ? url : `/storage/${url}`;
@@ -46,7 +47,7 @@ const faqs = computed(() => (props.homepage?.faq_items || []).map((item:any) => 
   <Head>
     <title>Авторські прикраси ручної роботи</title>
     <meta name="description" content="Lamari Jewelry — авторські прикраси ручної роботи: кольє, чокери, сережки, браслети та каблучки." />
-    <link rel="canonical" href="http://localhost" />
+    <link rel="canonical" :href="`${siteUrl}/`" />
     <meta property="og:title" content="Lamari Jewelry" />
   </Head>
   <StoreLayout home-overlay>

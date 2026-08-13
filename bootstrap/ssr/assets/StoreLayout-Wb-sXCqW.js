@@ -54,10 +54,19 @@ var StoreLayout_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defi
 		watch(() => page.props.flash?.cartOpen, (value) => {
 			if (value) cartOpen.value = true;
 		});
+		const syncCartScrollLock = () => {
+			document.body.classList.toggle("cart-is-open", cartOpen.value);
+			document.querySelector("meta[name=\"theme-color\"]")?.setAttribute("content", cartOpen.value ? "#ffffff" : "#f5efe7");
+		};
+		watch(cartOpen, syncCartScrollLock);
 		const money = (amount) => (amount / 100).toLocaleString("uk-UA");
 		const cartDiscount = () => page.props.cartPreview.items.reduce((sum, item) => sum + (item.discount_total || 0), 0);
 		const asset = (url) => !url ? "" : url.startsWith("http") ? url : `/storage/${url}`;
 		const itemImage = (item) => asset(item.variant.product.media?.find((m) => m.type === "image")?.url || item.variant.product.image_url);
+		const displaySku = (variant) => String(variant?.sku || "").replace(/-\d+(?:[.,]\d+)?$/u, "");
+		const relatedVariant = (product) => product.variants?.find((variant) => variant.is_active && variant.stock_on_hand > variant.stock_reserved);
+		const relatedImage = (product) => asset(product.media?.find((item) => item.type === "image")?.url || product.image_url);
+		const relatedPrice = (product) => relatedVariant(product)?.effective_price_amount ?? relatedVariant(product)?.price_amount ?? 0;
 		const closeSearch = () => {
 			searchOpen.value = false;
 		};
@@ -67,8 +76,15 @@ var StoreLayout_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defi
 			cartOpen.value = false;
 			menuOpen.value = false;
 		};
-		onMounted(() => window.addEventListener("keydown", handleEscape));
-		onUnmounted(() => window.removeEventListener("keydown", handleEscape));
+		onMounted(() => {
+			window.addEventListener("keydown", handleEscape);
+			syncCartScrollLock();
+		});
+		onUnmounted(() => {
+			window.removeEventListener("keydown", handleEscape);
+			document.body.classList.remove("cart-is-open");
+			document.querySelector("meta[name=\"theme-color\"]")?.setAttribute("content", "#f5efe7");
+		});
 		return (_ctx, _push, _parent, _attrs) => {
 			_push(`<!--[--><div class="${ssrRenderClass([{ "home-ticker-top": props.homeOverlay }, "ticker"])}" aria-label="Безкоштовне брендоване пакування"><div class="ticker-track"><!--[-->`);
 			ssrRenderList(4, (index) => {
@@ -131,10 +147,10 @@ var StoreLayout_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defi
 				}),
 				_: 1
 			}, _parent));
-			_push(`</nav><nav class="header-actions"><a href="https://www.instagram.com/lamari.jewelry/" target="_blank" aria-label="Instagram" class="header-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1"></circle></svg></a><button type="button" aria-label="Пошук у каталозі" class="header-icon"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"></circle><path d="m16 16 5 5"></path></svg></button>`);
+			_push(`</nav><nav class="header-actions"><a href="https://www.instagram.com/lamari_jewelry/" target="_blank" rel="noopener" aria-label="Instagram" class="header-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1"></circle></svg></a><button type="button" aria-label="Пошук у каталозі" class="header-icon"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"></circle><path d="m16 16 5 5"></path></svg></button>`);
 			_push(ssrRenderComponent(unref(Link), {
-				href: "/catalog",
-				"aria-label": `Обране: ${favoriteCount.value}`,
+				href: "/favorites",
+				"aria-label": `Вподобане: ${favoriteCount.value}`,
 				class: "header-icon icon-with-count"
 			}, {
 				default: withCtx((_, _push, _parent, _scopeId) => {
@@ -209,10 +225,10 @@ var StoreLayout_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defi
 				} else _push(`<!---->`);
 				_push(`</section>`);
 			});
-			_push(`<!--]--></nav></aside><div class="${ssrRenderClass([{ open: cartOpen.value }, "drawer-backdrop"])}"></div><aside class="${ssrRenderClass([{ open: cartOpen.value }, "cart-drawer"])}" aria-label="Кошик"${ssrRenderAttr("aria-hidden", !cartOpen.value)}><div class="cart-drawer-head"><h2>Кошик <small>${ssrInterpolate(unref(page).props.cartCount)}</small></h2><button type="button" class="cart-drawer-close" aria-label="Закрити кошик і продовжити покупки"><span>Закрити</span><b aria-hidden="true">×</b></button></div>`);
+			_push(`<!--]--></nav></aside><div class="${ssrRenderClass([{ open: cartOpen.value }, "drawer-backdrop"])}"></div><aside class="${ssrRenderClass([{ open: cartOpen.value }, "cart-drawer"])}" aria-label="Кошик"${ssrRenderAttr("aria-hidden", !cartOpen.value)}><div class="cart-drawer-head"><h2>Кошик</h2><button type="button" class="cart-drawer-close" aria-label="Закрити кошик і продовжити покупки"><span>Закрити</span><b aria-hidden="true">×</b></button></div>`);
 			if (!unref(page).props.cartPreview.items.length) _push(`<div class="cart-drawer-empty"><p>У кошику ще немає прикрас.</p><button>Перейти до каталогу</button></div>`);
 			else {
-				_push(`<div class="cart-drawer-body"><!--[-->`);
+				_push(`<div class="cart-drawer-scroll"><div class="cart-drawer-body"><!--[-->`);
 				ssrRenderList(unref(page).props.cartPreview.items, (item) => {
 					_push(`<article class="drawer-item"><img${ssrRenderAttr("src", itemImage(item))}${ssrRenderAttr("alt", item.variant.product.name)}><div class="drawer-item-info">`);
 					_push(ssrRenderComponent(unref(Link), {
@@ -225,21 +241,13 @@ var StoreLayout_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defi
 						}),
 						_: 2
 					}, _parent));
-					_push(`<label class="cart-size">Довжина<select${ssrRenderAttr("value", item.variant.id)}><!--[-->`);
+					_push(`<small>Артикул ${ssrInterpolate(displaySku(item.variant))}</small><label class="cart-size">Довжина<select${ssrRenderAttr("value", item.variant.id)}><!--[-->`);
 					ssrRenderList(item.variant.product.variants, (variant) => {
 						_push(`<option${ssrRenderAttr("value", variant.id)}${ssrIncludeBooleanAttr(!variant.is_active || variant.stock_on_hand <= variant.stock_reserved) ? " disabled" : ""}>${ssrInterpolate(variant.name)}</option>`);
 					});
-					_push(`<!--]--></select></label><small>Артикул ${ssrInterpolate(item.variant.sku)}</small><div class="qty"><button>−</button><span>${ssrInterpolate(item.quantity)}</span><button${ssrIncludeBooleanAttr(item.quantity >= item.variant.stock_on_hand - item.variant.stock_reserved) ? " disabled" : ""}>+</button></div></div><div class="drawer-item-price"><div class="discounted-price">`);
-					if (item.discount_total) _push(`<span class="discount-label">-${ssrInterpolate(item.variant.discount_percentage)}%</span>`);
-					else _push(`<!---->`);
-					if (item.discount_total) _push(`<del>${ssrInterpolate(money(item.original_total))} ₴</del>`);
-					else _push(`<!---->`);
-					_push(`<b>${ssrInterpolate(money(item.total))} ₴</b></div><button>Видалити</button></div></article>`);
+					_push(`<!--]--></select></label><div class="drawer-item-calculation"><span>${ssrInterpolate(money(item.variant.effective_price_amount ?? item.variant.price_amount))} ₴</span><div class="qty"><button aria-label="Зменшити кількість">−</button><span>${ssrInterpolate(item.quantity)}</span><button aria-label="Збільшити кількість"${ssrIncludeBooleanAttr(item.quantity >= item.variant.stock_on_hand - item.variant.stock_reserved) ? " disabled" : ""}>+</button></div><strong>${ssrInterpolate(money(item.total))} ₴</strong></div></div><button class="drawer-item-remove" aria-label="Видалити товар">×</button></article>`);
 				});
-				_push(`<!--]--></div>`);
-			}
-			if (unref(page).props.cartPreview.items.length) {
-				_push(`<div class="cart-drawer-footer"><p class="delivery-note">Вартість доставки буде розрахована під час оформлення.</p>`);
+				_push(`<!--]--></div><div class="cart-drawer-footer"><p class="delivery-note">Вартість доставки буде розрахована під час оформлення.</p>`);
 				if (cartDiscount()) _push(`<div class="drawer-discount"><span>Ваша знижка</span><b>− ${ssrInterpolate(money(cartDiscount()))} ₴</b></div>`);
 				else _push(`<!---->`);
 				_push(`<div class="drawer-subtotal"><span>Разом</span><b>${ssrInterpolate(money(unref(page).props.cartPreview.subtotal))} ₴</b></div>`);
@@ -254,19 +262,30 @@ var StoreLayout_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defi
 					}),
 					_: 1
 				}, _parent));
-				_push(ssrRenderComponent(unref(Link), {
-					href: "/cart",
-					class: "view-cart",
-					onClick: ($event) => cartOpen.value = false
-				}, {
-					default: withCtx((_, _push, _parent, _scopeId) => {
-						if (_push) _push(`Переглянути кошик`);
-						else return [createTextVNode("Переглянути кошик")];
-					}),
-					_: 1
-				}, _parent));
 				_push(`</div>`);
-			} else _push(`<!---->`);
+				if (unref(page).props.cartPreview.recommendations?.length) {
+					_push(`<section class="cart-recommendations" aria-labelledby="cart-recommendations-title"><h3 id="cart-recommendations-title">Доповнити образ</h3><div class="cart-recommendations-track"><!--[-->`);
+					ssrRenderList(unref(page).props.cartPreview.recommendations, (product) => {
+						_push(`<article class="cart-recommendation-card">`);
+						_push(ssrRenderComponent(unref(Link), {
+							href: `/products/${product.slug}`,
+							onClick: ($event) => cartOpen.value = false
+						}, {
+							default: withCtx((_, _push, _parent, _scopeId) => {
+								if (_push) _push(`<img${ssrRenderAttr("src", relatedImage(product))}${ssrRenderAttr("alt", product.name)}${_scopeId}><span${_scopeId}>${ssrInterpolate(product.name)}</span>`);
+								else return [createVNode("img", {
+									src: relatedImage(product),
+									alt: product.name
+								}, null, 8, ["src", "alt"]), createVNode("span", null, toDisplayString(product.name), 1)];
+							}),
+							_: 2
+						}, _parent));
+						_push(`<div><b>${ssrInterpolate(money(relatedPrice(product)))} ₴</b><button type="button" class="complete-look-add"${ssrIncludeBooleanAttr(!relatedVariant(product)) ? " disabled" : ""}${ssrRenderAttr("aria-label", `Додати ${product.name} у кошик`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg><span aria-hidden="true">+</span></button></div></article>`);
+					});
+					_push(`<!--]--></div></section>`);
+				} else _push(`<!---->`);
+				_push(`</div>`);
+			}
 			_push(`</aside>`);
 			if (unref(page).props.flash?.success) _push(`<div class="notice">${ssrInterpolate(unref(page).props.flash.success)}</div>`);
 			else _push(`<!---->`);

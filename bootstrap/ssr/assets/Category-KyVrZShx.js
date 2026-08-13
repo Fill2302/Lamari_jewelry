@@ -1,6 +1,6 @@
-import { t as StoreLayout_default } from "./StoreLayout-CqSO763L.js";
+import { t as StoreLayout_default } from "./StoreLayout-Wb-sXCqW.js";
 import { Fragment, Teleport, computed, createBlock, createCommentVNode, createTextVNode, createVNode, defineComponent, onMounted, openBlock, ref, renderList, toDisplayString, unref, useSSRContext, vModelCheckbox, vModelRadio, vModelText, watch, withCtx, withDirectives, withModifiers } from "vue";
-import { Head, Link, router } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { ssrIncludeBooleanAttr, ssrInterpolate, ssrLooseContain, ssrLooseEqual, ssrRenderAttr, ssrRenderClass, ssrRenderComponent, ssrRenderList, ssrRenderStyle, ssrRenderTeleport } from "vue/server-renderer";
 //#region resources/js/Pages/Category.vue?vue&type=script&setup=true&lang.ts
 var Category_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineComponent({
@@ -21,7 +21,16 @@ var Category_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineC
 	setup(__props) {
 		const props = __props;
 		const filtersOpen = ref(false);
+		const siteUrl = computed(() => String(usePage().props.siteUrl || "").replace(/\/$/, ""));
+		const canonicalUrl = computed(() => props.category.slug === "catalog" ? `${siteUrl.value}/catalog` : `${siteUrl.value}/categories/${props.category.slug}`);
 		const catalogColumns = ref(2);
+		const favorites = ref([]);
+		const toggleFavorite = (productId) => {
+			const next = favorites.value.includes(productId) ? favorites.value.filter((id) => id !== productId) : [...favorites.value, productId];
+			localStorage.setItem("lamari-favorites", JSON.stringify(next));
+			favorites.value = next;
+			window.dispatchEvent(new Event("lamari-favorites"));
+		};
 		const selected = ref(Object.fromEntries((props.filters || []).map((filter) => [filter.slug, [...props.selectedFilters?.[filter.slug] || []]])));
 		const selectedFilterCount = computed(() => Object.values(selected.value).reduce((total, values) => total + values.length, 0));
 		const priceFrom = ref(props.catalogControls?.priceFrom || props.catalogControls?.priceMin || 0);
@@ -160,6 +169,11 @@ var Category_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineC
 		};
 		onMounted(() => {
 			catalogColumns.value = localStorage.getItem("lamari-catalog-columns") === "1" ? 1 : 2;
+			try {
+				favorites.value = JSON.parse(localStorage.getItem("lamari-favorites") || "[]");
+			} catch {
+				favorites.value = [];
+			}
 		});
 		watch(catalogColumns, (columns) => {
 			localStorage.setItem("lamari-catalog-columns", String(columns));
@@ -168,11 +182,18 @@ var Category_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineC
 			_push(`<!--[-->`);
 			_push(ssrRenderComponent(unref(Head), null, {
 				default: withCtx((_, _push, _parent, _scopeId) => {
-					if (_push) _push(`<title${_scopeId}>${ssrInterpolate(__props.category.seo_title || __props.category.name)}</title><meta name="description"${ssrRenderAttr("content", __props.category.seo_description || __props.category.description)}${_scopeId}>`);
-					else return [createVNode("title", null, toDisplayString(__props.category.seo_title || __props.category.name), 1), createVNode("meta", {
-						name: "description",
-						content: __props.category.seo_description || __props.category.description
-					}, null, 8, ["content"])];
+					if (_push) _push(`<title${_scopeId}>${ssrInterpolate(__props.category.seo_title || __props.category.name)}</title><meta name="description"${ssrRenderAttr("content", __props.category.seo_description || __props.category.description)}${_scopeId}><link rel="canonical"${ssrRenderAttr("href", canonicalUrl.value)}${_scopeId}>`);
+					else return [
+						createVNode("title", null, toDisplayString(__props.category.seo_title || __props.category.name), 1),
+						createVNode("meta", {
+							name: "description",
+							content: __props.category.seo_description || __props.category.description
+						}, null, 8, ["content"]),
+						createVNode("link", {
+							rel: "canonical",
+							href: canonicalUrl.value
+						}, null, 8, ["href"])
+					];
 				}),
 				_: 1
 			}, _parent));
@@ -271,74 +292,82 @@ var Category_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineC
 												});
 												_push(`<!--]--></div>`);
 											} else _push(`<!---->`);
-											_push(`</div><h3${_scopeId}>${ssrInterpolate(product.name)}</h3><p class="catalog-price"${_scopeId}>`);
-											if (originalPrice(product)) _push(`<del${_scopeId}>${ssrInterpolate((originalPrice(product) / 100).toLocaleString("uk-UA"))} ₴</del>`);
-											else _push(`<!---->`);
-											_push(`<span${_scopeId}>${ssrInterpolate((price(product) / 100).toLocaleString("uk-UA"))} ₴</span></p>`);
-										} else return [
+											_push(`</div><h3${_scopeId}>${ssrInterpolate(product.name)}</h3>`);
+										} else return [createVNode("div", {
+											class: "catalog-image",
+											onTouchstartPassive: ($event) => startProductSwipe($event, product),
+											onTouchmove: ($event) => moveProductSwipe($event, product),
+											onTouchend: ($event) => endProductSwipe($event, product),
+											onTouchcancel: ($event) => cancelProductSwipe(product)
+										}, [
 											createVNode("div", {
-												class: "catalog-image",
-												onTouchstartPassive: ($event) => startProductSwipe($event, product),
-												onTouchmove: ($event) => moveProductSwipe($event, product),
-												onTouchend: ($event) => endProductSwipe($event, product),
-												onTouchcancel: ($event) => cancelProductSwipe(product)
-											}, [
-												createVNode("div", {
-													class: ["catalog-image-track", { "is-dragging": draggingSlides.value[product.id] }],
-													style: slideStyle(product)
-												}, [(openBlock(true), createBlock(Fragment, null, renderList(mediaItems(product), (item, index) => {
-													return openBlock(), createBlock(Fragment, { key: `${item.type}-${item.url}` }, [item.type === "image" ? (openBlock(), createBlock("img", {
-														key: 0,
-														src: asset(item.url),
-														alt: index === 0 ? product.name : `${product.name}, фото ${index + 1}`,
-														loading: "lazy",
-														draggable: "false"
-													}, null, 8, ["src", "alt"])) : (openBlock(), createBlock("video", {
-														key: 1,
-														src: asset(item.url),
-														poster: item.poster_url ? asset(item.poster_url) : void 0,
-														muted: "",
-														autoplay: "",
-														loop: "",
-														playsinline: "",
-														disablepictureinpicture: "",
-														disableremoteplayback: "",
-														preload: "metadata",
-														tabindex: "-1"
-													}, null, 8, ["src", "poster"]))], 64);
-												}), 128))], 6),
-												catalogBadges(product).length ? (openBlock(), createBlock("div", {
+												class: ["catalog-image-track", { "is-dragging": draggingSlides.value[product.id] }],
+												style: slideStyle(product)
+											}, [(openBlock(true), createBlock(Fragment, null, renderList(mediaItems(product), (item, index) => {
+												return openBlock(), createBlock(Fragment, { key: `${item.type}-${item.url}` }, [item.type === "image" ? (openBlock(), createBlock("img", {
 													key: 0,
-													class: "catalog-badges"
-												}, [(openBlock(true), createBlock(Fragment, null, renderList(catalogBadges(product), (badge) => {
-													return openBlock(), createBlock("span", {
-														key: `${badge.type}-${badge.label}`,
-														class: ["catalog-badge", `catalog-badge-${badge.type}`]
-													}, toDisplayString(badge.label), 3);
-												}), 128))])) : createCommentVNode("", true),
-												mediaItems(product).length > 1 ? (openBlock(), createBlock("div", {
+													src: asset(item.url),
+													alt: index === 0 ? product.name : `${product.name}, фото ${index + 1}`,
+													loading: "lazy",
+													draggable: "false"
+												}, null, 8, ["src", "alt"])) : (openBlock(), createBlock("video", {
 													key: 1,
-													class: "catalog-image-dots",
-													"aria-label": `${mediaItems(product).length} медіафайлів`
-												}, [(openBlock(true), createBlock(Fragment, null, renderList(mediaItems(product), (_, index) => {
-													return openBlock(), createBlock("span", {
-														key: index,
-														class: { active: index === activeSlide(product) }
-													}, null, 2);
-												}), 128))], 8, ["aria-label"])) : createCommentVNode("", true)
-											], 40, [
-												"onTouchstartPassive",
-												"onTouchmove",
-												"onTouchend",
-												"onTouchcancel"
-											]),
-											createVNode("h3", null, toDisplayString(product.name), 1),
-											createVNode("p", { class: "catalog-price" }, [originalPrice(product) ? (openBlock(), createBlock("del", { key: 0 }, toDisplayString((originalPrice(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)) : createCommentVNode("", true), createVNode("span", null, toDisplayString((price(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)])
-										];
+													src: asset(item.url),
+													poster: item.poster_url ? asset(item.poster_url) : void 0,
+													muted: "",
+													autoplay: "",
+													loop: "",
+													playsinline: "",
+													disablepictureinpicture: "",
+													disableremoteplayback: "",
+													preload: "metadata",
+													tabindex: "-1"
+												}, null, 8, ["src", "poster"]))], 64);
+											}), 128))], 6),
+											catalogBadges(product).length ? (openBlock(), createBlock("div", {
+												key: 0,
+												class: "catalog-badges"
+											}, [(openBlock(true), createBlock(Fragment, null, renderList(catalogBadges(product), (badge) => {
+												return openBlock(), createBlock("span", {
+													key: `${badge.type}-${badge.label}`,
+													class: ["catalog-badge", `catalog-badge-${badge.type}`]
+												}, toDisplayString(badge.label), 3);
+											}), 128))])) : createCommentVNode("", true),
+											mediaItems(product).length > 1 ? (openBlock(), createBlock("div", {
+												key: 1,
+												class: "catalog-image-dots",
+												"aria-label": `${mediaItems(product).length} медіафайлів`
+											}, [(openBlock(true), createBlock(Fragment, null, renderList(mediaItems(product), (_, index) => {
+												return openBlock(), createBlock("span", {
+													key: index,
+													class: { active: index === activeSlide(product) }
+												}, null, 2);
+											}), 128))], 8, ["aria-label"])) : createCommentVNode("", true)
+										], 40, [
+											"onTouchstartPassive",
+											"onTouchmove",
+											"onTouchend",
+											"onTouchcancel"
+										]), createVNode("h3", null, toDisplayString(product.name), 1)];
 									}),
 									_: 2
 								}, _parent, _scopeId));
-								_push(`<button type="button" class="catalog-add-button"${ssrIncludeBooleanAttr(!availableVariant(product) || addingProduct.value === product.id) ? " disabled" : ""}${_scopeId}>${ssrInterpolate(availableVariant(product) ? addingProduct.value === product.id ? "Додаємо…" : "Додати в кошик" : "Немає в наявності")}</button></article>`);
+								_push(`<button type="button" class="${ssrRenderClass([{ active: favorites.value.includes(product.id) }, "catalog-favorite"])}"${ssrRenderAttr("aria-label", favorites.value.includes(product.id) ? "Видалити з обраного" : "Додати в обране")}${_scopeId}><svg viewBox="0 0 24 24"${_scopeId}><path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"${_scopeId}></path></svg></button><div class="catalog-card-meta"${_scopeId}>`);
+								_push(ssrRenderComponent(unref(Link), {
+									href: `/products/${product.slug}`,
+									class: "catalog-price",
+									onClick: ($event) => openProduct($event, product)
+								}, {
+									default: withCtx((_, _push, _parent, _scopeId) => {
+										if (_push) {
+											if (originalPrice(product)) _push(`<del${_scopeId}>${ssrInterpolate((originalPrice(product) / 100).toLocaleString("uk-UA"))} ₴</del>`);
+											else _push(`<!---->`);
+											_push(`<span${_scopeId}>${ssrInterpolate((price(product) / 100).toLocaleString("uk-UA"))} ₴</span>`);
+										} else return [originalPrice(product) ? (openBlock(), createBlock("del", { key: 0 }, toDisplayString((originalPrice(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)) : createCommentVNode("", true), createVNode("span", null, toDisplayString((price(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)];
+									}),
+									_: 2
+								}, _parent, _scopeId));
+								_push(`<button type="button" class="catalog-add-button"${ssrIncludeBooleanAttr(!availableVariant(product) || addingProduct.value === product.id) ? " disabled" : ""}${ssrRenderAttr("aria-label", !availableVariant(product) ? "Немає в наявності" : addingProduct.value === product.id ? "Додаємо в кошик" : "Додати в кошик")}${_scopeId}><svg viewBox="0 0 24 24" aria-hidden="true"${_scopeId}><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"${_scopeId}></path></svg><span class="catalog-add-plus" aria-hidden="true"${_scopeId}>+</span></button></div></article>`);
 							});
 							_push(`<!--]--></section>`);
 						} else _push(`<!---->`);
@@ -582,13 +611,13 @@ var Category_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineC
 							return openBlock(), createBlock("article", {
 								key: product.id,
 								class: "catalog-card"
-							}, [createVNode(unref(Link), {
-								href: `/products/${product.slug}`,
-								class: "catalog-card-link",
-								onClick: ($event) => openProduct($event, product)
-							}, {
-								default: withCtx(() => [
-									createVNode("div", {
+							}, [
+								createVNode(unref(Link), {
+									href: `/products/${product.slug}`,
+									class: "catalog-card-link",
+									onClick: ($event) => openProduct($event, product)
+								}, {
+									default: withCtx(() => [createVNode("div", {
 										class: "catalog-image",
 										onTouchstartPassive: ($event) => startProductSwipe($event, product),
 										onTouchmove: ($event) => moveProductSwipe($event, product),
@@ -643,17 +672,40 @@ var Category_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineC
 										"onTouchmove",
 										"onTouchend",
 										"onTouchcancel"
-									]),
-									createVNode("h3", null, toDisplayString(product.name), 1),
-									createVNode("p", { class: "catalog-price" }, [originalPrice(product) ? (openBlock(), createBlock("del", { key: 0 }, toDisplayString((originalPrice(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)) : createCommentVNode("", true), createVNode("span", null, toDisplayString((price(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)])
-								]),
-								_: 2
-							}, 1032, ["href", "onClick"]), createVNode("button", {
-								type: "button",
-								class: "catalog-add-button",
-								disabled: !availableVariant(product) || addingProduct.value === product.id,
-								onClick: ($event) => addToCart(product)
-							}, toDisplayString(availableVariant(product) ? addingProduct.value === product.id ? "Додаємо…" : "Додати в кошик" : "Немає в наявності"), 9, ["disabled", "onClick"])]);
+									]), createVNode("h3", null, toDisplayString(product.name), 1)]),
+									_: 2
+								}, 1032, ["href", "onClick"]),
+								createVNode("button", {
+									type: "button",
+									class: ["catalog-favorite", { active: favorites.value.includes(product.id) }],
+									"aria-label": favorites.value.includes(product.id) ? "Видалити з обраного" : "Додати в обране",
+									onClick: ($event) => toggleFavorite(product.id)
+								}, [(openBlock(), createBlock("svg", { viewBox: "0 0 24 24" }, [createVNode("path", { d: "M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" })]))], 10, ["aria-label", "onClick"]),
+								createVNode("div", { class: "catalog-card-meta" }, [createVNode(unref(Link), {
+									href: `/products/${product.slug}`,
+									class: "catalog-price",
+									onClick: ($event) => openProduct($event, product)
+								}, {
+									default: withCtx(() => [originalPrice(product) ? (openBlock(), createBlock("del", { key: 0 }, toDisplayString((originalPrice(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)) : createCommentVNode("", true), createVNode("span", null, toDisplayString((price(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)]),
+									_: 2
+								}, 1032, ["href", "onClick"]), createVNode("button", {
+									type: "button",
+									class: "catalog-add-button",
+									disabled: !availableVariant(product) || addingProduct.value === product.id,
+									"aria-label": !availableVariant(product) ? "Немає в наявності" : addingProduct.value === product.id ? "Додаємо в кошик" : "Додати в кошик",
+									onClick: ($event) => addToCart(product)
+								}, [(openBlock(), createBlock("svg", {
+									viewBox: "0 0 24 24",
+									"aria-hidden": "true"
+								}, [createVNode("path", { d: "M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" })])), createVNode("span", {
+									class: "catalog-add-plus",
+									"aria-hidden": "true"
+								}, "+")], 8, [
+									"disabled",
+									"aria-label",
+									"onClick"
+								])])
+							]);
 						}), 128))], 2)) : createCommentVNode("", true),
 						__props.pagination && __props.pagination.lastPage > 1 ? (openBlock(), createBlock("nav", {
 							key: 2,

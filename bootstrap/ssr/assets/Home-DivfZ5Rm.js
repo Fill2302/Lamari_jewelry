@@ -1,8 +1,9 @@
-import { t as StoreLayout_default } from "./StoreLayout-CqSO763L.js";
+import { t as StoreLayout_default } from "./StoreLayout-Wb-sXCqW.js";
 import { Fragment, computed, createBlock, createCommentVNode, createTextVNode, createVNode, defineComponent, openBlock, ref, renderList, toDisplayString, unref, useSSRContext, withCtx } from "vue";
-import { Head, Link } from "@inertiajs/vue3";
-import { ssrInterpolate, ssrRenderAttr, ssrRenderClass, ssrRenderComponent, ssrRenderList } from "vue/server-renderer";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import { ssrIncludeBooleanAttr, ssrInterpolate, ssrRenderAttr, ssrRenderClass, ssrRenderComponent, ssrRenderList } from "vue/server-renderer";
 //#region resources/js/Pages/Home.vue?vue&type=script&setup=true&lang.ts
+var instagramUrl = "https://www.instagram.com/lamari_jewelry/";
 var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineComponent({
 	__name: "Home",
 	__ssrInlineRender: true,
@@ -14,12 +15,24 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 	},
 	setup(__props) {
 		const props = __props;
+		const siteUrl = computed(() => String(usePage().props.siteUrl || "").replace(/\/$/, ""));
 		const openFaq = ref(null);
-		const asset = (url) => url?.startsWith("http") ? url : `/storage/${url}`;
+		const addingProduct = ref(null);
+		const asset = (url) => url?.startsWith("http") || url?.startsWith("/") ? url : `/storage/${url}`;
 		const pageAsset = (url) => !url ? "" : url.startsWith("http") || url.startsWith("/") ? url : `/storage/${url}`;
 		const productImage = (product) => asset(product.media?.find((item) => item.type === "image")?.url || product.image_url);
 		const price = (product) => product.variants?.[0]?.effective_price_amount ?? product.variants?.[0]?.price_amount ?? 0;
 		const originalPrice = (product) => product.variants?.[0]?.discount_percentage ? product.variants[0].original_price_amount : product.compare_at_price_amount;
+		const availableVariant = (product) => product.variants?.find((variant) => variant.is_active && variant.stock_on_hand > variant.stock_reserved);
+		const addToCart = (product) => {
+			const variant = availableVariant(product);
+			if (!variant || addingProduct.value) return;
+			addingProduct.value = product.id;
+			router.post(`/cart/${variant.id}`, { quantity: 1 }, {
+				preserveScroll: true,
+				onFinish: () => addingProduct.value = null
+			});
+		};
 		const fallbackCategoryImages = {
 			necklaces: "/images/home/categories/necklaces.jpg",
 			chokers: "/images/home/categories/chokers.jpg",
@@ -34,7 +47,8 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 		};
 		const categoryCards = computed(() => props.categories.map((item) => ({
 			...item,
-			image: item.image_url ? pageAsset(item.image_url) : fallbackCategoryImages[item.slug]
+			image: item.image_url ? pageAsset(item.image_url) : fallbackCategoryImages[item.slug],
+			products: item.member_products || []
 		})).filter((item) => item.image));
 		const faqs = computed(() => (props.homepage?.faq_items || []).map((item) => ({
 			q: item.question,
@@ -44,7 +58,7 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 			_push(`<!--[-->`);
 			_push(ssrRenderComponent(unref(Head), null, {
 				default: withCtx((_, _push, _parent, _scopeId) => {
-					if (_push) _push(`<title${_scopeId}>Авторські прикраси ручної роботи</title><meta name="description" content="Lamari Jewelry — авторські прикраси ручної роботи: кольє, чокери, сережки, браслети та каблучки."${_scopeId}><link rel="canonical" href="http://localhost"${_scopeId}><meta property="og:title" content="Lamari Jewelry"${_scopeId}>`);
+					if (_push) _push(`<title${_scopeId}>Авторські прикраси ручної роботи</title><meta name="description" content="Lamari Jewelry — авторські прикраси ручної роботи: кольє, чокери, сережки, браслети та каблучки."${_scopeId}><link rel="canonical"${ssrRenderAttr("href", `${siteUrl.value}/`)}${_scopeId}><meta property="og:title" content="Lamari Jewelry"${_scopeId}>`);
 					else return [
 						createVNode("title", null, "Авторські прикраси ручної роботи"),
 						createVNode("meta", {
@@ -53,8 +67,8 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 						}),
 						createVNode("link", {
 							rel: "canonical",
-							href: "http://localhost"
-						}),
+							href: `${siteUrl.value}/`
+						}, null, 8, ["href"]),
 						createVNode("meta", {
 							property: "og:title",
 							content: "Lamari Jewelry"
@@ -173,8 +187,8 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 						} else _push(`<!---->`);
 						_push(`<section class="home-categories"${_scopeId}><!--[-->`);
 						ssrRenderList(categoryCards.value, (item) => {
+							_push(`<article class="${ssrRenderClass([{ "has-products": item.products.length }, "home-category-section"])}"${_scopeId}>`);
 							_push(ssrRenderComponent(unref(Link), {
-								key: item.slug,
 								href: `/categories/${item.slug}`,
 								class: "home-category-card"
 							}, {
@@ -192,6 +206,33 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 								}),
 								_: 2
 							}, _parent, _scopeId));
+							if (item.products.length) {
+								_push(`<div class="home-category-products"${_scopeId}><!--[-->`);
+								ssrRenderList(item.products.slice(0, 4), (product) => {
+									_push(`<article class="home-category-product"${_scopeId}>`);
+									_push(ssrRenderComponent(unref(Link), {
+										href: `/products/${product.slug}`,
+										class: "home-category-product-link"
+									}, {
+										default: withCtx((_, _push, _parent, _scopeId) => {
+											if (_push) {
+												_push(`<div class="home-category-product-image"${_scopeId}><img${ssrRenderAttr("src", productImage(product))}${ssrRenderAttr("alt", product.name)} loading="lazy"${_scopeId}></div><div class="home-category-product-info"${_scopeId}><h3${_scopeId}>${ssrInterpolate(product.name)}</h3><p${_scopeId}>`);
+												if (originalPrice(product)) _push(`<del${_scopeId}>${ssrInterpolate((originalPrice(product) / 100).toLocaleString("uk-UA"))} ₴</del>`);
+												else _push(`<!---->`);
+												_push(`${ssrInterpolate((price(product) / 100).toLocaleString("uk-UA"))} ₴</p></div>`);
+											} else return [createVNode("div", { class: "home-category-product-image" }, [createVNode("img", {
+												src: productImage(product),
+												alt: product.name,
+												loading: "lazy"
+											}, null, 8, ["src", "alt"])]), createVNode("div", { class: "home-category-product-info" }, [createVNode("h3", null, toDisplayString(product.name), 1), createVNode("p", null, [originalPrice(product) ? (openBlock(), createBlock("del", { key: 0 }, toDisplayString((originalPrice(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)) : createCommentVNode("", true), createTextVNode(toDisplayString((price(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)])])];
+										}),
+										_: 2
+									}, _parent, _scopeId));
+									_push(`<button type="button"${ssrIncludeBooleanAttr(!availableVariant(product) || addingProduct.value === product.id) ? " disabled" : ""}${_scopeId}>${ssrInterpolate(availableVariant(product) ? addingProduct.value === product.id ? "Додаємо…" : "Додати в кошик" : "Немає в наявності")}</button></article>`);
+								});
+								_push(`<!--]--></div>`);
+							} else _push(`<!---->`);
+							_push(`</article>`);
 						});
 						_push(`<!--]--></section><section id="faq" class="home-faq"${_scopeId}><h2${_scopeId}>Поширені питання</h2><div class="faq-list"${_scopeId}><!--[-->`);
 						ssrRenderList(faqs.value, (faq, index) => {
@@ -202,9 +243,9 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 						});
 						_push(`<!--]--></div></section><section class="home-instagram"${_scopeId}><div class="instagram-mark"${_scopeId}>◎</div><h2${_scopeId}>${ssrInterpolate(__props.homepage?.instagram_title || "Ви і Lamari Jewelry")}</h2><p${_scopeId}>${ssrInterpolate(__props.homepage?.instagram_text)}</p><div class="instagram-gallery"${_scopeId}><!--[-->`);
 						ssrRenderList(__props.homepage?.instagram_images || [], (image, index) => {
-							_push(`<img${ssrRenderAttr("src", pageAsset(image))}${ssrRenderAttr("alt", `Відгук клієнтки Lamari ${index + 1}`)} loading="lazy"${_scopeId}>`);
+							_push(`<a${ssrRenderAttr("href", instagramUrl)} target="_blank" rel="noopener" aria-label="Відкрити Instagram Lamari Jewelry"${_scopeId}><img${ssrRenderAttr("src", pageAsset(image))}${ssrRenderAttr("alt", `Відгук клієнтки Lamari ${index + 1}`)} loading="lazy"${_scopeId}></a>`);
 						});
-						_push(`<!--]--></div><a class="instagram-button"${ssrRenderAttr("href", __props.homepage?.instagram_url || "https://www.instagram.com/lamari.jewelry/")} target="_blank" rel="noopener"${_scopeId}>Наш Instagram</a></section>`);
+						_push(`<!--]--></div><a class="instagram-button"${ssrRenderAttr("href", instagramUrl)} target="_blank" rel="noopener"${_scopeId}>Наш Instagram</a></section>`);
 					} else return [
 						createVNode(unref(Link), {
 							href: __props.homepage?.hero_link || "/catalog",
@@ -284,8 +325,10 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 							}, 1032, ["href"]);
 						}), 128))])])) : createCommentVNode("", true),
 						createVNode("section", { class: "home-categories" }, [(openBlock(true), createBlock(Fragment, null, renderList(categoryCards.value, (item) => {
-							return openBlock(), createBlock(unref(Link), {
+							return openBlock(), createBlock("article", {
 								key: item.slug,
+								class: ["home-category-section", { "has-products": item.products.length }]
+							}, [createVNode(unref(Link), {
 								href: `/categories/${item.slug}`,
 								class: "home-category-card"
 							}, {
@@ -299,7 +342,29 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 									createVNode("span", { "aria-hidden": "true" }, "⟶")
 								]),
 								_: 2
-							}, 1032, ["href"]);
+							}, 1032, ["href"]), item.products.length ? (openBlock(), createBlock("div", {
+								key: 0,
+								class: "home-category-products"
+							}, [(openBlock(true), createBlock(Fragment, null, renderList(item.products.slice(0, 4), (product) => {
+								return openBlock(), createBlock("article", {
+									key: product.id,
+									class: "home-category-product"
+								}, [createVNode(unref(Link), {
+									href: `/products/${product.slug}`,
+									class: "home-category-product-link"
+								}, {
+									default: withCtx(() => [createVNode("div", { class: "home-category-product-image" }, [createVNode("img", {
+										src: productImage(product),
+										alt: product.name,
+										loading: "lazy"
+									}, null, 8, ["src", "alt"])]), createVNode("div", { class: "home-category-product-info" }, [createVNode("h3", null, toDisplayString(product.name), 1), createVNode("p", null, [originalPrice(product) ? (openBlock(), createBlock("del", { key: 0 }, toDisplayString((originalPrice(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)) : createCommentVNode("", true), createTextVNode(toDisplayString((price(product) / 100).toLocaleString("uk-UA")) + " ₴", 1)])])]),
+									_: 2
+								}, 1032, ["href"]), createVNode("button", {
+									type: "button",
+									disabled: !availableVariant(product) || addingProduct.value === product.id,
+									onClick: ($event) => addToCart(product)
+								}, toDisplayString(availableVariant(product) ? addingProduct.value === product.id ? "Додаємо…" : "Додати в кошик" : "Немає в наявності"), 9, ["disabled", "onClick"])]);
+							}), 128))])) : createCommentVNode("", true)], 2);
 						}), 128))]),
 						createVNode("section", {
 							id: "faq",
@@ -319,19 +384,24 @@ var Home_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 							createVNode("h2", null, toDisplayString(__props.homepage?.instagram_title || "Ви і Lamari Jewelry"), 1),
 							createVNode("p", null, toDisplayString(__props.homepage?.instagram_text), 1),
 							createVNode("div", { class: "instagram-gallery" }, [(openBlock(true), createBlock(Fragment, null, renderList(__props.homepage?.instagram_images || [], (image, index) => {
-								return openBlock(), createBlock("img", {
+								return openBlock(), createBlock("a", {
 									key: image,
+									href: instagramUrl,
+									target: "_blank",
+									rel: "noopener",
+									"aria-label": "Відкрити Instagram Lamari Jewelry"
+								}, [createVNode("img", {
 									src: pageAsset(image),
 									alt: `Відгук клієнтки Lamari ${index + 1}`,
 									loading: "lazy"
-								}, null, 8, ["src", "alt"]);
+								}, null, 8, ["src", "alt"])]);
 							}), 128))]),
 							createVNode("a", {
 								class: "instagram-button",
-								href: __props.homepage?.instagram_url || "https://www.instagram.com/lamari.jewelry/",
+								href: instagramUrl,
 								target: "_blank",
 								rel: "noopener"
-							}, "Наш Instagram", 8, ["href"])
+							}, "Наш Instagram")
 						])
 					];
 				}),

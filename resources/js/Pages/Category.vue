@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import StoreLayout from '../Layouts/StoreLayout.vue';
 
@@ -16,6 +16,8 @@ const props = defineProps<{
   searchQuery?:string
 }>();
 const filtersOpen = ref(false);
+const siteUrl = computed(() => String((usePage().props as any).siteUrl || '').replace(/\/$/, ''));
+const canonicalUrl = computed(() => props.category.slug === 'catalog' ? `${siteUrl.value}/catalog` : `${siteUrl.value}/categories/${props.category.slug}`);
 const catalogColumns = ref<1 | 2>(2);
 const favorites = ref<number[]>([]);
 const toggleFavorite = (productId:number) => {
@@ -183,7 +185,7 @@ watch(catalogColumns, (columns) => {
 </script>
 
 <template>
-  <Head><title>{{category.seo_title||category.name}}</title><meta name="description" :content="category.seo_description||category.description"/></Head>
+  <Head><title>{{category.seo_title||category.name}}</title><meta name="description" :content="category.seo_description||category.description"/><link rel="canonical" :href="canonicalUrl" /></Head>
   <StoreLayout>
     <nav v-if="categoryNavigation" class="category-scroll" aria-label="Категорії товарів">
       <Link :href="categoryNavigation.allHref" :class="{ active: categoryNavigation.allHref === (catalogUrl || `/categories/${category.slug}`) }">Усі товари</Link>

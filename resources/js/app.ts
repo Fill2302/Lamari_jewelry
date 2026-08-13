@@ -1,2 +1,3 @@
-import '../css/app.css'; import {createApp,h} from 'vue'; import {createInertiaApp} from '@inertiajs/vue3'; import {resolvePageComponent} from 'laravel-vite-plugin/inertia-helpers';
-createInertiaApp({title:t=>t?`${t} · Lamari`:'Lamari',resolve:n=>resolvePageComponent(`./Pages/${n}.vue`,import.meta.glob('./Pages/**/*.vue')),setup({el,App,props,plugin}){createApp({render:()=>h(App,props)}).use(plugin).mount(el)}});
+import '../css/app.css'; import {createApp,h} from 'vue'; import {createInertiaApp,router} from '@inertiajs/vue3'; import {resolvePageComponent} from 'laravel-vite-plugin/inertia-helpers';
+declare global { interface Window { dataLayer?: Record<string, unknown>[] } }
+createInertiaApp({title:t=>t?`${t} · Lamari`:'Lamari',resolve:n=>resolvePageComponent(`./Pages/${n}.vue`,import.meta.glob('./Pages/**/*.vue')),setup({el,App,props,plugin}){const app=createApp({render:()=>h(App,props)}).use(plugin);router.on('navigate',event=>window.dataLayer?.push({event:'virtual_page_view',page_location:event.detail.page.url}));app.mount(el)}});

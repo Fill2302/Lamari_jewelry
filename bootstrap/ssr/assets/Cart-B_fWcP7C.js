@@ -1,4 +1,4 @@
-import { t as StoreLayout_default } from "./StoreLayout-CqSO763L.js";
+import { t as StoreLayout_default } from "./StoreLayout-Wb-sXCqW.js";
 import { Fragment, createBlock, createCommentVNode, createTextVNode, createVNode, defineComponent, openBlock, renderList, toDisplayString, unref, useSSRContext, withCtx } from "vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { ssrIncludeBooleanAttr, ssrInterpolate, ssrRenderAttr, ssrRenderComponent, ssrRenderList } from "vue/server-renderer";
@@ -15,6 +15,8 @@ var Cart_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 		const discountTotal = () => props.items.reduce((sum, item) => sum + (item.discount_total || 0), 0);
 		const asset = (url) => !url ? "" : url.startsWith("http") ? url : `/storage/${url}`;
 		const itemImage = (item) => asset(item.variant.product.media?.find((media) => media.type === "image")?.url || item.variant.product.image_url);
+		const displaySku = (variant) => /^\d+\s*см$/iu.test(variant?.name || "") ? String(variant?.sku || "").replace(/-\d+$/u, "") : String(variant?.sku || "");
+		const lengthVariants = (item) => item.variant.product.variants.filter((variant) => !/^\p{L}$/u.test(String(variant.name || "").trim()));
 		const setVariant = (item, variantId) => router.put(`/cart/${item.variant.id}/variant`, { variant_id: variantId }, { preserveScroll: true });
 		return (_ctx, _push, _parent, _attrs) => {
 			_push(`<!--[-->`);
@@ -37,10 +39,13 @@ var Cart_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 						_push(`<!--[-->`);
 						ssrRenderList(__props.items, (item) => {
 							_push(`<article class="cart-row"${_scopeId}><img${ssrRenderAttr("src", itemImage(item))}${ssrRenderAttr("alt", item.variant.product.name)}${_scopeId}><div${_scopeId}><b${_scopeId}>${ssrInterpolate(item.variant.product.name)}</b><label class="cart-size"${_scopeId}>Довжина<select${ssrRenderAttr("value", item.variant.id)}${_scopeId}><!--[-->`);
-							ssrRenderList(item.variant.product.variants, (variant) => {
+							ssrRenderList(lengthVariants(item), (variant) => {
 								_push(`<option${ssrRenderAttr("value", variant.id)}${ssrIncludeBooleanAttr(!variant.is_active || variant.stock_on_hand <= variant.stock_reserved) ? " disabled" : ""}${_scopeId}>${ssrInterpolate(variant.name)}</option>`);
 							});
-							_push(`<!--]--></select></label><p${_scopeId}>${ssrInterpolate(item.quantity)} шт. · ${ssrInterpolate(item.variant.sku)}</p></div><div class="discounted-price"${_scopeId}>`);
+							_push(`<!--]--></select></label>`);
+							if (item.letter) _push(`<p${_scopeId}>Літера: ${ssrInterpolate(item.letter)}</p>`);
+							else _push(`<!---->`);
+							_push(`<p${_scopeId}>${ssrInterpolate(item.quantity)} шт. · ${ssrInterpolate(displaySku(item.variant))}</p></div><div class="discounted-price"${_scopeId}>`);
 							if (item.discount_total) _push(`<span class="discount-label"${_scopeId}>${ssrInterpolate(item.discount_percentage ? `-${item.discount_percentage}%` : "Знижка за кількість")}</span>`);
 							else _push(`<!---->`);
 							if (item.discount_total) _push(`<del${_scopeId}>${ssrInterpolate((item.original_total / 100).toLocaleString("uk-UA"))} ₴</del>`);
@@ -87,14 +92,15 @@ var Cart_vue_vue_type_script_setup_true_lang_default = /*@__PURE__*/ defineCompo
 									createVNode("label", { class: "cart-size" }, [createTextVNode("Довжина"), createVNode("select", {
 										value: item.variant.id,
 										onChange: ($event) => setVariant(item, Number($event.target.value))
-									}, [(openBlock(true), createBlock(Fragment, null, renderList(item.variant.product.variants, (variant) => {
+									}, [(openBlock(true), createBlock(Fragment, null, renderList(lengthVariants(item), (variant) => {
 										return openBlock(), createBlock("option", {
 											key: variant.id,
 											value: variant.id,
 											disabled: !variant.is_active || variant.stock_on_hand <= variant.stock_reserved
 										}, toDisplayString(variant.name), 9, ["value", "disabled"]);
 									}), 128))], 40, ["value", "onChange"])]),
-									createVNode("p", null, toDisplayString(item.quantity) + " шт. · " + toDisplayString(item.variant.sku), 1)
+									item.letter ? (openBlock(), createBlock("p", { key: 0 }, "Літера: " + toDisplayString(item.letter), 1)) : createCommentVNode("", true),
+									createVNode("p", null, toDisplayString(item.quantity) + " шт. · " + toDisplayString(displaySku(item.variant)), 1)
 								]),
 								createVNode("div", { class: "discounted-price" }, [
 									item.discount_total ? (openBlock(), createBlock("span", {
