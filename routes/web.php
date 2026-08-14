@@ -3,12 +3,13 @@
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\FakePaymentController;
+use App\Http\Controllers\GeminiKeySetupController;
+use App\Http\Controllers\LegacyRedirectController;
 use App\Http\Controllers\MonoPaymentController;
 use App\Http\Controllers\NovaPoshtaController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\VirtualTryOnController;
-use App\Http\Controllers\GeminiKeySetupController;
 use App\Http\Controllers\WayForPayPaymentController;
 use App\Http\Middleware\ProtectStaging;
 use App\Models\Order;
@@ -17,6 +18,15 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [StoreController::class, 'home'])->name('home');
+Route::get('/shop/tov/{legacyId}/{legacySlug?}', [LegacyRedirectController::class, 'product'])
+    ->whereNumber('legacyId')
+    ->name('legacy.products.show');
+Route::get('/shop/cat/{legacyCategoryId}/{legacySlug?}', [LegacyRedirectController::class, 'category'])
+    ->whereNumber('legacyCategoryId')
+    ->name('legacy.categories.show');
+foreach (array_keys(config('legacy_redirects.pages')) as $legacyPath) {
+    Route::get($legacyPath, [LegacyRedirectController::class, 'page']);
+}
 Route::get('/internal/gemini-key/setup', [GeminiKeySetupController::class, 'show'])->middleware('signed')->name('gemini-key.setup');
 Route::post('/internal/gemini-key/setup', [GeminiKeySetupController::class, 'store'])->middleware(['signed', 'throttle:5,1'])->name('gemini-key.store');
 Route::get('/catalog', [StoreController::class, 'catalog'])->name('catalog');
