@@ -19,41 +19,41 @@
 - `/shop/tov/{legacyId}/{any-old-slug}` resolves the product by `legacy_source_id` and returns a permanent 301 to `/products/{current-slug}`.
 - `/shop/cat/{legacyCategoryId}/{old-slug}` resolves the approved category mapping; the old `?cat=` subcategory ID takes precedence.
 - Old catalog, sale, cart and information paths permanently redirect to their current equivalents and drop obsolete pagination/filter parameters.
-- Unknown products/categories return 404 in preview instead of being guessed.
+- The 17 formerly ambiguous cases use the broader category/catalog fallbacks approved by the owner on 2026-08-14.
+- Any other unknown product/category still returns 404 instead of being guessed.
 
 ## Audit result
 
-- 973 of 1,000 Search Console rows have an exact redirect target.
+- 999 of 1,000 Search Console rows have an approved redirect target.
 - The unchanged home URL is valid and needs no redirect.
-- 26 rows remain unresolved. They represent only 17 unique decisions: 14 removed product IDs, two legacy category cases, and the old favorites page.
-- Exact redirect coverage: 2,052 of 2,055 non-home clicks and 104,005 impressions.
-- Unresolved coverage: 3 clicks and 322 impressions.
+- Redirect coverage: all 2,055 non-home clicks and 104,327 impressions.
+- Unresolved rows: zero.
 - No self-redirects were found.
 - The complete row-by-row evidence is in `docs/seo/legacy-redirect-audit.csv`.
 
-## Unresolved unique cases
+## Approved broader fallbacks
 
 ### Products no longer present by legacy ID
 
 `45`, `199`, `200`, `240`, `404`, `522`, `523`, `765`, `853`, `869`, `874`, `875`, `885`, `890`.
 
-The current legacy storefront already shows its 404 page for these IDs. No replacement is assigned automatically because similar names are not proof that products are identical.
+The current legacy storefront already shows its 404 page for these IDs. They redirect to the matching top-level category by product type; gift package ID `875` redirects to the catalog. They are not redirected to merely similar products.
 
 ### Categories
 
-- Legacy subcategory `cat=10` under `/shop/cat/6/kolie` has no verified current equivalent.
-- `/shop/cat/42/vesnyana-kolekciya` is an expired spring collection with no current category.
+- Legacy subcategory `cat=10` under `/shop/cat/6/kolie` redirects to `/categories/necklaces`.
+- `/shop/cat/42/vesnyana-kolekciya` redirects to `/catalog`.
 
 ### Other
 
-- `/shop/choosen` has no working `/favorites` destination in the approved Google/SEO prelaunch base.
+- `/shop/choosen` redirects to `/catalog` until a dedicated favorites page exists.
 
 ## Verification
 
-- Focused redirect tests: 5 passed, 26 assertions.
+- Focused redirect tests: 6 passed, 40 assertions.
 - Full application suite after the production client build: 73 passed, 412 assertions.
 - Client production build: passed.
-- Search Console audit: 1,000 rows; 973 exact, 1 unchanged, 26 unresolved.
+- Search Console audit: 1,000 rows; 999 approved redirects, 1 unchanged, 0 unresolved.
 
 ## Risk and rollback
 

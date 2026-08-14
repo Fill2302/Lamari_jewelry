@@ -1,6 +1,24 @@
 <?php
 
 return [
+    // Removed products approved to fall back to their closest useful category.
+    'products' => [
+        45 => '/categories/chokers',
+        199 => '/categories/necklaces',
+        200 => '/categories/necklaces',
+        240 => '/categories/necklaces',
+        404 => '/categories/bracelets',
+        522 => '/categories/chokers',
+        523 => '/categories/earrings',
+        765 => '/categories/earrings',
+        853 => '/categories/earrings',
+        869 => '/categories/necklaces',
+        874 => '/categories/chains',
+        875 => '/catalog',
+        885 => '/categories/chains',
+        890 => '/categories/chokers',
+    ],
+
     // Old category IDs. A legacy `cat` query parameter takes precedence.
     'categories' => [
         6 => 'necklaces',
@@ -62,10 +80,17 @@ return [
         61 => 'summer-pins',
     ],
 
+    // Retired/unknown collections approved to fall back to broader pages.
+    'category_targets' => [
+        10 => '/categories/necklaces',
+        42 => '/catalog',
+    ],
+
     'pages' => [
         '/shop/main' => '/catalog',
         '/shop/sales' => '/categories/sale',
         '/shop/cart' => '/cart',
+        '/shop/choosen' => '/catalog',
         '/dostavka-i-oplata' => '/information/delivery',
         '/pro-brend' => '/information/about',
         '/contacts' => '/information/contacts',

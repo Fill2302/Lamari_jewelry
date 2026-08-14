@@ -28,6 +28,16 @@ class LegacyRedirectTest extends TestCase
         $this->get('/shop/tov/999999/missing')->assertNotFound();
     }
 
+    public function test_approved_removed_products_redirect_to_useful_fallbacks(): void
+    {
+        $this->get('/shop/tov/200/removed-necklace')
+            ->assertStatus(301)
+            ->assertRedirect('/categories/necklaces');
+        $this->get('/shop/tov/875/podarunkoviy-paket')
+            ->assertStatus(301)
+            ->assertRedirect('/catalog');
+    }
+
     public function test_legacy_parent_and_subcategory_redirects_are_exact(): void
     {
         $this->get('/shop/cat/6/kolie')
@@ -41,9 +51,14 @@ class LegacyRedirectTest extends TestCase
             ->assertRedirect('/categories/summer-chokers');
     }
 
-    public function test_unknown_legacy_category_returns_not_found(): void
+    public function test_approved_retired_categories_redirect_to_broader_pages(): void
     {
-        $this->get('/shop/cat/42/vesnyana-kolekciya')->assertNotFound();
+        $this->get('/shop/cat/6/kolie?cat=10')
+            ->assertStatus(301)
+            ->assertRedirect('/categories/necklaces');
+        $this->get('/shop/cat/42/vesnyana-kolekciya')
+            ->assertStatus(301)
+            ->assertRedirect('/catalog');
     }
 
     public function test_legacy_catalog_sale_and_information_pages_redirect(): void
@@ -60,5 +75,8 @@ class LegacyRedirectTest extends TestCase
         $this->get('/povernennya-ta-obmіn')
             ->assertStatus(301)
             ->assertRedirect('/information/returns');
+        $this->get('/shop/choosen')
+            ->assertStatus(301)
+            ->assertRedirect('/catalog');
     }
 }

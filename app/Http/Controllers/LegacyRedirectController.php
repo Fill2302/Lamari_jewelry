@@ -12,7 +12,14 @@ class LegacyRedirectController extends Controller
     {
         $product = Product::query()
             ->where('legacy_source_id', $legacyId)
-            ->firstOrFail();
+            ->first();
+
+        if (! $product) {
+            $target = config("legacy_redirects.products.{$legacyId}");
+            abort_unless(is_string($target), 404);
+
+            return redirect($target, 301);
+        }
 
         return redirect()->route('products.show', $product, 301);
     }
@@ -20,6 +27,12 @@ class LegacyRedirectController extends Controller
     public function category(Request $request, int $legacyCategoryId): RedirectResponse
     {
         $requestedId = $request->integer('cat') ?: $legacyCategoryId;
+        $target = config("legacy_redirects.category_targets.{$requestedId}");
+
+        if (is_string($target)) {
+            return redirect($target, 301);
+        }
+
         $slug = config("legacy_redirects.categories.{$requestedId}");
 
         abort_unless(is_string($slug), 404);

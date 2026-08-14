@@ -60,6 +60,9 @@ while (($row = fgetcsv($input)) !== false) {
             $notes = $products[$legacyId]['active']
                 ? 'Matched by legacy_source_id.'
                 : 'Matched by legacy_source_id; target product is currently inactive.';
+        } elseif (isset($config['products'][$legacyId])) {
+            $target = $config['products'][$legacyId];
+            $notes = 'Removed product; approved fallback to its closest useful category.';
         } else {
             $confidence = 'unresolved';
             $notes = "No product with legacy_source_id {$legacyId}.";
@@ -71,7 +74,10 @@ while (($row = fgetcsv($input)) !== false) {
             : $pathId;
         $type = 'category_id';
         $slug = $config['categories'][$requestedId] ?? null;
-        if (is_string($slug) && isset($categorySlugs[$slug])) {
+        if (isset($config['category_targets'][$requestedId])) {
+            $target = $config['category_targets'][$requestedId];
+            $notes = "Retired category ID {$requestedId}; approved broader fallback.";
+        } elseif (is_string($slug) && isset($categorySlugs[$slug])) {
             $target = '/categories/'.$slug;
             $notes = isset($query['cat'])
                 ? "Matched legacy subcategory cat={$requestedId}."
