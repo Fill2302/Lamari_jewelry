@@ -66,6 +66,10 @@ body {
     min-width: 0;
     scroll-snap-align: start;
 }
+.home-product-link {
+    display: block;
+    min-width: 0;
+}
 .home-product-image {
     position: relative;
     aspect-ratio: 4 / 5;
@@ -103,13 +107,22 @@ body {
     white-space: nowrap;
     font: 400 0.85rem/1.35 Inter, sans-serif;
 }
-.home-product-card p {
+.home-product-meta {
     display: flex;
-    gap: 0.8rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
     margin: 0.45rem 0 0;
+}
+.home-product-price {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.8rem;
     color: #756c66;
 }
-.home-product-card del {
+.home-product-price del {
     color: #27211e;
 }
 .home-categories {

@@ -80,22 +80,32 @@ const faqs = computed(() => (props.homepage?.faq_items || []).map((item:any) => 
     <section v-if="homepage?.show_new_products !== false && newProducts.length" class="home-showcase">
       <div class="home-section-heading"><h2>{{ homepage?.new_products_title || 'Новинки' }}</h2><Link href="/catalog?sort=newest">Переглянути всі</Link></div>
       <div class="home-products">
-        <Link v-for="product in newProducts" :key="product.id" :href="`/products/${product.slug}`" class="home-product-card">
-          <div class="home-product-image"><img :src="productImage(product)" :alt="product.name" loading="lazy"><span>NEW</span></div>
-          <h3>{{ product.name }}</h3>
-          <p><del v-if="originalPrice(product)">{{ (originalPrice(product)/100).toLocaleString('uk-UA') }} ₴</del>{{ (price(product)/100).toLocaleString('uk-UA') }} ₴</p>
-        </Link>
+        <article v-for="product in newProducts" :key="product.id" class="home-product-card">
+          <Link :href="`/products/${product.slug}`" class="home-product-link">
+            <div class="home-product-image"><img :src="productImage(product)" :alt="product.name" loading="lazy"><span>NEW</span></div>
+            <h3>{{ product.name }}</h3>
+          </Link>
+          <div class="home-product-meta">
+            <Link :href="`/products/${product.slug}`" class="home-product-price"><del v-if="originalPrice(product)">{{ (originalPrice(product)/100).toLocaleString('uk-UA') }} ₴</del><span>{{ (price(product)/100).toLocaleString('uk-UA') }} ₴</span></Link>
+            <button type="button" class="catalog-add-button" :disabled="!availableVariant(product) || addingProduct === product.id" :aria-label="!availableVariant(product) ? 'Немає в наявності' : (addingProduct === product.id ? 'Додаємо в кошик' : 'Додати в кошик')" @click="addToCart(product)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg><span class="catalog-add-plus" aria-hidden="true">+</span></button>
+          </div>
+        </article>
       </div>
     </section>
 
     <section v-if="homepage?.show_hit_products !== false && hitProducts.length" class="home-showcase">
       <div class="home-section-heading"><h2>{{ homepage?.hit_products_title || 'Хіти продажів' }}</h2><Link href="/catalog">Переглянути всі</Link></div>
       <div class="home-products">
-        <Link v-for="product in hitProducts" :key="product.id" :href="`/products/${product.slug}`" class="home-product-card">
-          <div class="home-product-image"><img :src="productImage(product)" :alt="product.name" loading="lazy"><span class="hit">ХІТ</span></div>
-          <h3>{{ product.name }}</h3>
-          <p><del v-if="originalPrice(product)">{{ (originalPrice(product)/100).toLocaleString('uk-UA') }} ₴</del>{{ (price(product)/100).toLocaleString('uk-UA') }} ₴</p>
-        </Link>
+        <article v-for="product in hitProducts" :key="product.id" class="home-product-card">
+          <Link :href="`/products/${product.slug}`" class="home-product-link">
+            <div class="home-product-image"><img :src="productImage(product)" :alt="product.name" loading="lazy"><span class="hit">ХІТ</span></div>
+            <h3>{{ product.name }}</h3>
+          </Link>
+          <div class="home-product-meta">
+            <Link :href="`/products/${product.slug}`" class="home-product-price"><del v-if="originalPrice(product)">{{ (originalPrice(product)/100).toLocaleString('uk-UA') }} ₴</del><span>{{ (price(product)/100).toLocaleString('uk-UA') }} ₴</span></Link>
+            <button type="button" class="catalog-add-button" :disabled="!availableVariant(product) || addingProduct === product.id" :aria-label="!availableVariant(product) ? 'Немає в наявності' : (addingProduct === product.id ? 'Додаємо в кошик' : 'Додати в кошик')" @click="addToCart(product)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg><span class="catalog-add-plus" aria-hidden="true">+</span></button>
+          </div>
+        </article>
       </div>
     </section>
 
