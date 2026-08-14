@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -20,6 +21,9 @@ class ImportLegacyCatalog extends Command
 {
     protected $signature = 'catalog:import-legacy
         {--limit=0 : Import only the first N products}
+        {--ids= : Comma-separated legacy source IDs to import}
+        {--images-only : Refresh only images for existing products}
+        {--payment-destination= : Assign mono or privat payment routing}
         {--dry-run : Read and validate without changing the database}
         {--without-images : Keep remote image URLs instead of downloading optimized thumbnails}';
 
@@ -34,6 +38,34 @@ class ImportLegacyCatalog extends Command
     {
         $urls = $this->sitemapProductUrls();
         $urls = array_values(array_filter($urls, fn (string $url): bool => ! in_array($this->sourceId($url), self::SKIP_IDS, true)));
+
+        $requestedIds = $this->requestedIds();
+        if ($requestedIds !== []) {
+            $urls = array_values(array_filter(
+                $urls,
+                fn (string $url): bool => in_array($this->sourceId($url), $requestedIds, true)
+            ));
+
+            $foundIds = array_map(fn (string $url): int => $this->sourceId($url), $urls);
+            $missingIds = array_values(array_diff($requestedIds, $foundIds));
+            if ($missingIds !== []) {
+                $this->error('Requested legacy IDs are absent from the sitemap: '.implode(', ', $missingIds));
+
+                return self::FAILURE;
+            }
+        }
+
+        if ($this->option('images-only') && $requestedIds === []) {
+            $this->error('--images-only requires an explicit --ids list.');
+
+            return self::FAILURE;
+        }
+
+        if (! in_array($this->paymentDestination(), [null, 'mono', 'privat'], true)) {
+            $this->error('--payment-destination must be mono or privat.');
+
+            return self::FAILURE;
+        }
 
         if (($limit = (int) $this->option('limit')) > 0) {
             $urls = array_slice($urls, 0, $limit);
@@ -65,7 +97,8 @@ class ImportLegacyCatalog extends Command
 
                     $data = $this->parseProduct($url, $response->body());
                     if ($this->option('dry-run')) {
-                        $stats['created']++;
+                        $existing = Product::where('legacy_source_id', $sourceId)->exists();
+                        $stats[$existing ? 'updated' : 'created']++;
                     } else {
                         $result = $this->persist($data);
                         $stats[$result['status']]++;
@@ -89,6 +122,26 @@ class ImportLegacyCatalog extends Command
         ]]);
 
         return $stats['failed'] === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** @return list<int> */
+    private function requestedIds(): array
+    {
+        $value = trim((string) $this->option('ids'));
+        if ($value === '') {
+            return [];
+        }
+
+        $ids = array_values(array_unique(array_map('intval', preg_split('/\s*,\s*/', $value) ?: [])));
+
+        return array_values(array_filter($ids, fn (int $id): bool => $id > 0));
+    }
+
+    private function paymentDestination(): ?string
+    {
+        $value = trim((string) $this->option('payment-destination'));
+
+        return $value === '' ? null : $value;
     }
 
     /** @return list<string> */
@@ -202,59 +255,59 @@ class ImportLegacyCatalog extends Command
     private function persist(array $data): array
     {
         return DB::transaction(function () use ($data): array {
-            $category = $this->resolveCategory($data['categoryNames']);
             $existing = Product::where('legacy_source_id', $data['sourceId'])->first();
-            $slug = $existing?->slug ?: $this->uniqueSlug($data['slug'], (int) $data['sourceId']);
             $localImages = $this->storeImages((int) $data['sourceId'], $data['images']);
+
+            if ($this->option('images-only')) {
+                if (! $existing) {
+                    throw new \RuntimeException("Cannot refresh images: legacy product {$data['sourceId']} is absent");
+                }
+
+                $this->replaceImages($existing, $localImages, $existing->name);
+                if ($paymentDestination = $this->paymentDestination()) {
+                    $existing->update(['payment_destination' => $paymentDestination]);
+                }
+
+                return ['status' => 'updated', 'images' => count($localImages)];
+            }
+
+            $category = $this->resolveCategory($data['categoryNames']);
+            $slug = $existing?->slug ?: $this->uniqueSlug($data['slug'], (int) $data['sourceId']);
+
+            $values = [
+                'legacy_source_url' => $data['url'],
+                'category_id' => $category->id,
+                'name' => $data['name'],
+                'slug' => $slug,
+                'description' => $data['description'] ?: $data['name'],
+                'material' => $data['characteristics']['Матеріал кольє']
+                    ?? $data['characteristics']['Матеріал']
+                    ?? null,
+                'characteristics' => $data['characteristics'],
+                'packaging_text' => $data['packaging'] ?: null,
+                'delivery_payment_text' => $data['delivery'] ?: null,
+                'size_guide_label' => $data['sizeGuideLabel'],
+                'size_guide_type' => $data['sizeGuideType'],
+                'size_guide_enabled' => $data['sizeGuideType'] !== null,
+                'image_url' => $localImages[0] ?? null,
+                'seo_title' => $data['name'].' — Lamari Jewelry',
+                'seo_description' => Str::limit($data['description'] ?: $data['name'], 155, ''),
+                'is_active' => true,
+                'published_at' => now(),
+            ];
+            if ($paymentDestination = $this->paymentDestination()) {
+                $values['payment_destination'] = $paymentDestination;
+            }
+            if (Schema::hasColumn('products', 'receipt_name') && ! $existing?->receipt_name) {
+                $values['receipt_name'] = $data['name'];
+            }
 
             $product = Product::updateOrCreate(
                 ['legacy_source_id' => $data['sourceId']],
-                [
-                    'legacy_source_url' => $data['url'],
-                    'category_id' => $category->id,
-                    'name' => $data['name'],
-                    'slug' => $slug,
-                    'description' => $data['description'] ?: $data['name'],
-                    'material' => $data['characteristics']['Матеріал кольє']
-                        ?? $data['characteristics']['Матеріал']
-                        ?? null,
-                    'characteristics' => $data['characteristics'],
-                    'packaging_text' => $data['packaging'] ?: null,
-                    'delivery_payment_text' => $data['delivery'] ?: null,
-                    'size_guide_label' => $data['sizeGuideLabel'],
-                    'size_guide_type' => $data['sizeGuideType'],
-                    'size_guide_enabled' => $data['sizeGuideType'] !== null,
-                    'image_url' => $localImages[0] ?? null,
-                    'seo_title' => $data['name'].' — Lamari Jewelry',
-                    'seo_description' => Str::limit($data['description'] ?: $data['name'], 155, ''),
-                    'is_active' => true,
-                    'published_at' => now(),
-                ]
+                $values
             );
 
-            // Keep manually uploaded videos and their chosen gallery positions
-            // when refreshing legacy photos.
-            $videoPositions = $product->media()
-                ->where('type', 'video')
-                ->pluck('position')
-                ->map(fn ($position) => (int) $position)
-                ->all();
-
-            $product->media()->where('type', '!=', 'video')->delete();
-            $imagePosition = 0;
-            foreach ($localImages as $path) {
-                while (in_array($imagePosition, $videoPositions, true)) {
-                    $imagePosition++;
-                }
-
-                $product->media()->create([
-                    'type' => 'image',
-                    'url' => $path,
-                    'alt' => $data['name'],
-                    'position' => $imagePosition++,
-                    'is_active' => true,
-                ]);
-            }
+            $this->replaceImages($product, $localImages, $data['name']);
 
             $product->variants()->delete();
             foreach ($data['variants'] as $position => $variant) {
@@ -273,6 +326,40 @@ class ImportLegacyCatalog extends Command
 
             return ['status' => $existing ? 'updated' : 'created', 'images' => count($localImages)];
         });
+    }
+
+    /** @param list<string> $localImages */
+    private function replaceImages(Product $product, array $localImages, string $alt): void
+    {
+        if ($localImages === []) {
+            throw new \RuntimeException("No product images were available for legacy product {$product->legacy_source_id}");
+        }
+
+        // Keep manually uploaded videos and their chosen gallery positions
+        // when refreshing legacy photos.
+        $videoPositions = $product->media()
+            ->where('type', 'video')
+            ->pluck('position')
+            ->map(fn ($position) => (int) $position)
+            ->all();
+
+        $product->media()->where('type', '!=', 'video')->delete();
+        $imagePosition = 0;
+        foreach ($localImages as $path) {
+            while (in_array($imagePosition, $videoPositions, true)) {
+                $imagePosition++;
+            }
+
+            $product->media()->create([
+                'type' => 'image',
+                'url' => $path,
+                'alt' => $alt,
+                'position' => $imagePosition++,
+                'is_active' => true,
+            ]);
+        }
+
+        $product->update(['image_url' => $localImages[0] ?? $product->image_url]);
     }
 
     /** @param list<string> $names */
