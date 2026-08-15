@@ -3457,20 +3457,20 @@ body.cart-is-open {
 .cart-recommendation-card a span {
     display: block;
     min-width: 0;
-    padding: 0.65rem 0.65rem 0;
+    padding: 0.4rem 0.5rem 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font: 400 0.78rem/1.35 Georgia, serif;
+    font: 400 0.7rem/1.2 Georgia, serif;
 }
 .cart-recommendation-card > div {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.5rem 0.55rem 0.7rem;
+    padding: 0.3rem 0.45rem 0.4rem;
 }
 .cart-recommendation-card > div b {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
 }
 .cart-recommendation-price {
     display: grid;
@@ -3479,13 +3479,27 @@ body.cart-is-open {
 }
 .cart-recommendation-price s {
     color: #897c73;
-    font-size: 0.65rem;
+    font-size: 0.58rem;
 }
 .cart-recommendation-price em {
     color: #9b382b;
-    font-size: 0.62rem;
+    font-size: 0.56rem;
     font-style: normal;
     font-weight: 600;
+}
+.cart-recommendation-card .complete-look-add {
+    flex-basis: 1.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+}
+.cart-recommendation-card .complete-look-add svg {
+    width: 0.9rem;
+    height: 0.9rem;
+}
+.cart-recommendation-card .complete-look-add span {
+    top: 0.08rem;
+    right: 0.18rem;
+    font-size: 0.48rem;
 }
 .cart-recommendation-card .complete-look-add:disabled {
     cursor: not-allowed;
