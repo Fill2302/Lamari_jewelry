@@ -10,6 +10,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
+    private const CYRILLIC_SKU_CHARACTERS_TO_LATIN = [
+        'А' => 'A', 'а' => 'a',
+        'В' => 'B', 'в' => 'b',
+        'Е' => 'E', 'е' => 'e',
+        'І' => 'I', 'і' => 'i',
+        'К' => 'K', 'к' => 'k',
+        'М' => 'M', 'м' => 'm',
+        'Н' => 'H', 'н' => 'h',
+        'О' => 'O', 'о' => 'o',
+        'Р' => 'P', 'р' => 'p',
+        'С' => 'C', 'с' => 'c',
+        'Т' => 'T', 'т' => 't',
+        'Х' => 'X', 'х' => 'x',
+    ];
+
     protected $guarded = [];
 
     protected static function booted(): void
@@ -70,8 +85,22 @@ class Product extends Model
 
     public function scopeWhereVariantSkuContainsInsensitive(Builder $query, string $search): Builder
     {
+        $searches = collect([$search, mb_strtolower($search), mb_strtoupper($search)])
+            ->flatMap(fn (string $value): array => [
+                $value,
+                strtr($value, static::CYRILLIC_SKU_CHARACTERS_TO_LATIN),
+                strtr($value, array_flip(static::CYRILLIC_SKU_CHARACTERS_TO_LATIN)),
+            ])
+            ->flatMap(fn (string $value): array => [$value, mb_strtolower($value), mb_strtoupper($value)])
+            ->filter(fn (string $value): bool => $value !== '')
+            ->unique()
+            ->values();
+
         return $query->whereHas('variants', fn (Builder $variants): Builder => $variants
-            ->whereRaw('LOWER(sku) LIKE ?', ['%'.mb_strtolower($search).'%']));
+            ->where(fn (Builder $skuQuery): Builder => $searches->reduce(
+                fn (Builder $skuQuery, string $value): Builder => $skuQuery->orWhere('sku', 'like', '%'.$value.'%'),
+                $skuQuery,
+            )));
     }
 
     public function media(): HasMany

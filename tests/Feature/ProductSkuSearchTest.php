@@ -27,6 +27,21 @@ class ProductSkuSearchTest extends TestCase
         $this->assertSame([$matching->id], Product::query()->whereVariantSkuContainsInsensitive('uR-10')->pluck('id')->all());
     }
 
+    public function test_cyrillic_sku_search_supports_both_cases_and_matching_latin_letters(): void
+    {
+        $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
+        $matching = Product::create(['category_id' => $category->id, 'name' => 'Кольє з фіанітів', 'slug' => 'zircon-necklace', 'description' => 'Тест']);
+        $other = Product::create(['category_id' => $category->id, 'name' => 'Кольє з перлин', 'slug' => 'pearl-necklace', 'description' => 'Тест']);
+
+        ProductVariant::create(['product_id' => $matching->id, 'sku' => 'К70С-37', 'name' => '37 см', 'price_amount' => 100000, 'stock_on_hand' => 1]);
+        ProductVariant::create(['product_id' => $other->id, 'sku' => 'ПЕР-200', 'name' => 'Стандарт', 'price_amount' => 100000, 'stock_on_hand' => 1]);
+
+        $this->assertSame([$matching->id], Product::query()->whereVariantSkuContainsInsensitive('К70С')->pluck('id')->all());
+        $this->assertSame([$matching->id], Product::query()->whereVariantSkuContainsInsensitive('к70с')->pluck('id')->all());
+        $this->assertSame([$matching->id], Product::query()->whereVariantSkuContainsInsensitive('K70C')->pluck('id')->all());
+        $this->assertSame([$matching->id], Product::query()->whereVariantSkuContainsInsensitive('k70c')->pluck('id')->all());
+    }
+
     public function test_admin_product_picker_finds_lowercase_sku_and_shows_article(): void
     {
         $category = Category::create(['name' => 'Сережки', 'slug' => 'earrings', 'is_active' => true]);
