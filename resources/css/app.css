@@ -3252,7 +3252,7 @@ body.cart-is-open {
     display: grid;
     grid-template-columns: 110px minmax(0, 1fr) auto;
     gap: 1rem;
-    padding: 1.5rem 0;
+    padding: 0.75rem 0;
     border-bottom: 1px solid #ddd4cb;
 }
 .drawer-item > img {
