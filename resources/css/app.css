@@ -63,8 +63,13 @@ body {
     padding-bottom: 1rem;
 }
 .home-product-card {
+    position: relative;
     min-width: 0;
     scroll-snap-align: start;
+}
+.home-product-link {
+    display: block;
+    min-width: 0;
 }
 .home-product-image {
     position: relative;
@@ -103,13 +108,22 @@ body {
     white-space: nowrap;
     font: 400 0.85rem/1.35 Inter, sans-serif;
 }
-.home-product-card p {
+.home-product-meta {
     display: flex;
-    gap: 0.8rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
     margin: 0.45rem 0 0;
+}
+.home-product-price {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.8rem;
     color: #756c66;
 }
-.home-product-card del {
+.home-product-price del {
     color: #27211e;
 }
 .home-categories {
@@ -3184,7 +3198,7 @@ body.cart-is-open {
     overflow: hidden;
 }
 .cart-drawer-head {
-    height: 88px;
+    height: 56px;
     padding: 0 2rem;
     display: flex;
     align-items: center;
@@ -3280,6 +3294,9 @@ body.cart-is-open {
     margin-top: auto;
     white-space: nowrap;
     font-size: 0.8rem;
+}
+.drawer-item-info.no-variant-choice .drawer-item-calculation {
+    margin-bottom: auto;
 }
 .drawer-item-calculation strong {
     text-align: right;
@@ -3502,13 +3519,13 @@ body.cart-is-open {
     .cart-drawer-head {
         position: relative;
         z-index: 2;
-        flex: 0 0 72px;
-        height: 72px;
+        flex: 0 0 48px;
+        height: 48px;
         padding: 0 1.1rem;
         background: #fff;
     }
     .cart-drawer-head h2 {
-        font-size: 1.65rem;
+        font-size: 1.5rem;
     }
     .cart-drawer-close span {
         font-size: 0.9rem;
