@@ -3303,6 +3303,20 @@ body.cart-is-open {
     text-align: right;
     font-size: 0.92rem;
 }
+.drawer-unit-price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+}
+.drawer-unit-price del {
+    color: #8d857f;
+    font-size: 0.72rem;
+    font-weight: 400;
+}
+.drawer-unit-price b {
+    font-weight: 400;
+}
 .qty {
     border: 1px solid #c9bfb6;
     overflow: hidden;
@@ -3350,7 +3364,7 @@ body.cart-is-open {
 }
 .cart-drawer-footer {
     margin: 0 2rem;
-    padding: 0.9rem 0 1rem;
+    padding: 0.6rem 0 0.67rem;
     border-top: 1px solid #d7cec5;
 }
 .cart-drawer-sticky {
@@ -3376,8 +3390,8 @@ body.cart-is-open {
     color: #b52d1d;
 }
 .drawer-discount {
-    margin: 0.8rem 0 0.45rem;
-    font-size: 0.88rem;
+    margin: 0.45rem 0 0.25rem;
+    font-size: 0.78rem;
 }
 .cart-discount-total {
     margin-top: 2rem;
@@ -3390,7 +3404,9 @@ body.cart-is-open {
 .drawer-checkout {
     display: block;
     width: 100%;
-    margin-top: 1rem;
+    margin-top: 0.65rem;
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
     border-radius: 999px;
 }
 .cart-recommendations {
@@ -3591,7 +3607,10 @@ body.cart-is-open {
     }
     .cart-drawer-footer {
         margin: 0 1.1rem;
-        padding: 0.75rem 0 max(0.8rem, env(safe-area-inset-bottom));
+        padding: 0.5rem 0 max(0.55rem, env(safe-area-inset-bottom));
+    }
+    .drawer-subtotal {
+        font-size: 1.05rem;
     }
     .cart-recommendations {
         margin: 0 1.1rem;
