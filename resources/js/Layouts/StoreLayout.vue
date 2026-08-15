@@ -223,7 +223,8 @@ onUnmounted(() => {
       </button>
     </div>
     <div v-if="!page.props.cartPreview.items.length" class="cart-drawer-empty"><p>У кошику ще немає прикрас.</p><button @click="cartOpen=false;menuOpen=true">Перейти до каталогу</button></div>
-    <div v-else class="cart-drawer-scroll">
+    <template v-else>
+      <div class="cart-drawer-scroll">
       <div class="cart-drawer-body">
         <article v-for="item in page.props.cartPreview.items" :key="item.variant.id" class="drawer-item">
           <img :src="itemImage(item)" :alt="item.variant.product.name" />
@@ -231,9 +232,10 @@ onUnmounted(() => {
           <button class="drawer-item-remove" aria-label="Видалити товар" @click="remove(item)">×</button>
         </article>
       </div>
-      <div class="cart-drawer-footer"><p class="delivery-note">Вартість доставки буде розрахована під час оформлення.</p><div v-if="cartDiscount()" class="drawer-discount"><span>Ваша знижка</span><b>− {{ money(cartDiscount()) }} ₴</b></div><div class="drawer-subtotal"><span>Разом</span><b>{{ money(page.props.cartPreview.subtotal) }} ₴</b></div><Link href="/checkout" class="button drawer-checkout" @click="cartOpen=false">Оформити замовлення</Link></div>
+      </div>
+      <div class="cart-drawer-sticky">
       <section v-if="page.props.cartPreview.recommendations?.length" class="cart-recommendations" aria-labelledby="cart-recommendations-title">
-        <h3 id="cart-recommendations-title">Доповнити образ</h3>
+        <h3 id="cart-recommendations-title">Доповнити</h3>
         <div class="cart-recommendations-track">
           <article v-for="product in page.props.cartPreview.recommendations" :key="product.id" class="cart-recommendation-card">
             <Link :href="`/products/${product.slug}`" @click="cartOpen=false"><img :src="relatedImage(product)" :alt="product.name"><span>{{ product.name }}</span></Link>
@@ -241,7 +243,9 @@ onUnmounted(() => {
           </article>
         </div>
       </section>
-    </div>
+      <div class="cart-drawer-footer"><div v-if="cartDiscount()" class="drawer-discount"><span>Ваша знижка</span><b>− {{ money(cartDiscount()) }} ₴</b></div><div class="drawer-subtotal"><span>Разом</span><b>{{ money(page.props.cartPreview.subtotal) }} ₴</b></div><Link href="/checkout" class="button drawer-checkout" @click="cartOpen=false">Оформити замовлення</Link></div>
+      </div>
+    </template>
   </aside>
 
   <div v-if="page.props.flash?.success" class="notice">{{ page.props.flash.success }}</div>

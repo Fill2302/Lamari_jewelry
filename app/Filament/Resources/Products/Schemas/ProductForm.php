@@ -141,6 +141,14 @@ class ProductForm
                     ->preload()
                     ->helperText('Виберіть товари, які показуватимуться в горизонтальному блоці рекомендацій після «Разом дешевше».')
                     ->columnSpanFull(),
+                Select::make('cartAddonProducts')
+                    ->label('Товари для блоку «Доповнити» в кошику')
+                    ->relationship('cartAddonProducts', 'name', fn ($query, $record) => $query->when($record, fn ($q) => $q->whereKeyNot($record->getKey())))
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->helperText('Виберіть товари, які показуватимуться в закріпленому блоці над кнопкою оформлення замовлення, коли цей товар є в кошику.')
+                    ->columnSpanFull(),
                 Repeater::make('media')
                     ->label('Галерея товару')
                     ->helperText('Перетягуйте елементи за маркер або використовуйте стрілки. Перший елемент буде обкладинкою товару.')

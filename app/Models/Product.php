@@ -106,4 +106,14 @@ class Product extends Model
             'related_product_id'
         )->withPivotValue('type', 'complete_look')->withPivot('position')->orderByPivot('position');
     }
+
+    public function cartAddonProducts(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Product::class,
+            'product_relations',
+            'product_id',
+            'related_product_id'
+        )->withPivotValue('type', 'cart_addon')->withPivot('position')->orderByPivot('position');
+    }
 }

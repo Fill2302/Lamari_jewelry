@@ -54,14 +54,14 @@ class CartTest extends TestCase
             ->assertSessionHas("cart.{$variant->id}.quantity", 2);
     }
 
-    public function test_cart_preview_includes_available_complete_look_products(): void
+    public function test_cart_preview_includes_available_cart_addon_products(): void
     {
         $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
         $primary = Product::create(['category_id' => $category->id, 'name' => 'Основний товар', 'slug' => 'primary', 'description' => 'Опис', 'is_active' => true]);
         $recommended = Product::create(['category_id' => $category->id, 'name' => 'Рекомендований товар', 'slug' => 'recommended', 'description' => 'Опис', 'is_active' => true]);
         $primaryVariant = ProductVariant::create(['product_id' => $primary->id, 'name' => '40 см', 'sku' => 'K1', 'price_amount' => 100000, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
         ProductVariant::create(['product_id' => $recommended->id, 'name' => 'Один розмір', 'sku' => 'R1', 'price_amount' => 50000, 'stock_on_hand' => 2, 'stock_reserved' => 0, 'is_active' => true]);
-        $primary->completeLookProducts()->attach($recommended->id, ['position' => 1]);
+        $primary->cartAddonProducts()->attach($recommended->id, ['position' => 1]);
 
         $this->withSession(['cart' => [$primaryVariant->id => ['quantity' => 1]]])
             ->get('/')

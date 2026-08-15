@@ -31,14 +31,14 @@ class HandleInertiaRequests extends Middleware
                     ? collect()
                     : Product::query()
                         ->whereIn('id', $productIds)
-                        ->with(['completeLookProducts' => fn ($query) => $query
+                        ->with(['cartAddonProducts' => fn ($query) => $query
                             ->where('products.is_active', true)
                             ->whereHas('variants', fn ($variants) => $variants
                                 ->where('is_active', true)
                                 ->whereColumn('stock_on_hand', '>', 'stock_reserved'))
                             ->with(['variants', 'media'])])
                         ->get()
-                        ->flatMap->completeLookProducts
+                        ->flatMap->cartAddonProducts
                         ->whereNotIn('id', $productIds)
                         ->unique('id')
                         ->take(8)
