@@ -27,7 +27,6 @@ class NovaPoshtaAddressDeliveryTest extends TestCase
                 'success' => true,
                 'data' => [[
                     'Ref' => $streetRef,
-                    'CityRef' => $cityRef,
                     'Description' => 'Хрещатик',
                     'StreetsType' => 'вул.',
                 ]],

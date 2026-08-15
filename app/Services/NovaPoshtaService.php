@@ -76,7 +76,7 @@ class NovaPoshtaService
                 'CityRef' => $cityRef,
                 'FindByString' => $query,
                 'Limit' => min($limit, 50),
-            ]))->map(fn (array $street) => $this->formatStreet($street))->values()->all();
+            ]))->map(fn (array $street) => $this->formatStreet($street, $cityRef))->values()->all();
 
             foreach ($streets as $street) {
                 Cache::put('nova-poshta:street:'.$street['ref'], $street, now()->addDay());
@@ -108,11 +108,11 @@ class NovaPoshtaService
         ];
     }
 
-    private function formatStreet(array $street): array
+    private function formatStreet(array $street, string $cityRef): array
     {
         return [
             'ref' => $street['Ref'],
-            'city_ref' => $street['CityRef'],
+            'city_ref' => $cityRef,
             'name' => trim(($street['StreetsType'] ?? '').' '.($street['Description'] ?? '')),
             'type' => $street['StreetsType'] ?? null,
         ];
