@@ -2304,6 +2304,13 @@ nav {
     padding: 0;
     border: 0;
 }
+.checkout-delivery-methods {
+    margin-top: 0;
+}
+.field-optional {
+    color: #746b64;
+    font-size: 0.75rem;
+}
 .checkout-payment-methods legend {
     margin-bottom: 0.55rem;
     font-size: 0.85rem;

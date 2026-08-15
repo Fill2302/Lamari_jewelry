@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\IntegrationCredential;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -18,14 +18,14 @@ class NovaPoshtaService
         $key = 'nova-poshta:cities:'.sha1(Str::lower(trim($query)).':'.$limit);
 
         return Cache::remember($key, now()->addDay(), fn () => collect($this->call('Address', 'getCities', [
-                'FindByString' => $query,
-                'Limit' => min($limit, 50),
-            ]))->map(fn (array $city) => [
-                'ref' => $city['Ref'],
-                'name' => $city['Description'],
-                'area' => $city['AreaDescription'] ?? null,
-                'type' => $city['SettlementTypeDescription'] ?? null,
-            ])->values()->all());
+            'FindByString' => $query,
+            'Limit' => min($limit, 50),
+        ]))->map(fn (array $city) => [
+            'ref' => $city['Ref'],
+            'name' => $city['Description'],
+            'area' => $city['AreaDescription'] ?? null,
+            'type' => $city['SettlementTypeDescription'] ?? null,
+        ])->values()->all());
     }
 
     public function warehouses(string $cityRef, string $query = '', int $limit = 30): array
@@ -67,6 +67,36 @@ class NovaPoshtaService
         return $this->formatWarehouse($warehouse);
     }
 
+    public function streets(string $cityRef, string $query, int $limit = 30): array
+    {
+        $key = 'nova-poshta:streets:'.sha1($cityRef.':'.Str::lower(trim($query)).':'.$limit);
+
+        return Cache::remember($key, now()->addDay(), function () use ($cityRef, $query, $limit): array {
+            $streets = collect($this->call('AddressGeneral', 'getStreet', [
+                'CityRef' => $cityRef,
+                'FindByString' => $query,
+                'Limit' => min($limit, 50),
+            ]))->map(fn (array $street) => $this->formatStreet($street))->values()->all();
+
+            foreach ($streets as $street) {
+                Cache::put('nova-poshta:street:'.$street['ref'], $street, now()->addDay());
+            }
+
+            return $streets;
+        });
+    }
+
+    public function street(string $cityRef, string $streetRef): ?array
+    {
+        $street = Cache::get('nova-poshta:street:'.$streetRef);
+
+        if ($street && $street['city_ref'] === $cityRef) {
+            return $street;
+        }
+
+        return null;
+    }
+
     private function formatWarehouse(array $warehouse): array
     {
         return [
@@ -75,6 +105,16 @@ class NovaPoshtaService
             'address' => $warehouse['ShortAddress'] ?? null,
             'number' => $warehouse['Number'] ?? null,
             'category' => $warehouse['CategoryOfWarehouse'] ?? null,
+        ];
+    }
+
+    private function formatStreet(array $street): array
+    {
+        return [
+            'ref' => $street['Ref'],
+            'city_ref' => $street['CityRef'],
+            'name' => trim(($street['StreetsType'] ?? '').' '.($street['Description'] ?? '')),
+            'type' => $street['StreetsType'] ?? null,
         ];
     }
 

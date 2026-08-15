@@ -30,23 +30,32 @@ const form = useForm({
   phone: '+38',
   city: '',
   city_ref: '',
+  delivery_type: 'warehouse',
   warehouse: '',
   warehouse_ref: '',
+  street: '',
+  street_ref: '',
+  building: '',
+  apartment: '',
   payment_method: 'online',
 });
 
 type City = { ref: string; name: string; area?: string; type?: string };
 type Warehouse = { ref: string; name: string; address?: string; number?: string; category?: string };
+type Street = { ref: string; name: string; type?: string };
 
 const quickCities = ['Київ', 'Харків', 'Одеса', 'Львів'];
 const citySuggestions = ref<City[]>([]);
 const warehouseSuggestions = ref<Warehouse[]>([]);
+const streetSuggestions = ref<Street[]>([]);
 const cityLoading = ref(false);
 const warehouseLoading = ref(false);
 const cityOpen = ref(false);
 const warehouseOpen = ref(false);
+const streetOpen = ref(false);
 let cityTimer: ReturnType<typeof setTimeout>;
 let warehouseTimer: ReturnType<typeof setTimeout>;
+let streetTimer: ReturnType<typeof setTimeout>;
 
 async function loadCities(query: string) {
   if (query.trim().length < 2) {
@@ -75,9 +84,19 @@ function chooseCity(city: City) {
   form.city_ref = city.ref;
   form.warehouse = '';
   form.warehouse_ref = '';
+  form.street = '';
+  form.street_ref = '';
   cityOpen.value = false;
   citySuggestions.value = [];
   form.clearErrors('city', 'city_ref');
+}
+
+function chooseStreet(street: Street) {
+  form.street = street.name;
+  form.street_ref = street.ref;
+  streetOpen.value = false;
+  streetSuggestions.value = [];
+  form.clearErrors('street', 'street_ref');
 }
 
 function chooseWarehouse(warehouse: Warehouse) {
@@ -111,6 +130,23 @@ watch(() => form.warehouse, (value) => {
   }, 300);
 });
 
+watch(() => form.street, (value) => {
+  if (!form.city_ref || form.street_ref || value.trim().length < 2) return;
+  clearTimeout(streetTimer);
+  streetTimer = setTimeout(async () => {
+    streetLoading.value = true;
+    try {
+      const params = new URLSearchParams({ city_ref: form.city_ref, q: value.trim() });
+      const response = await fetch(`/api/delivery/nova-poshta/streets?${params}`);
+      const payload = await response.json();
+      streetSuggestions.value = response.ok ? payload.data : [];
+      streetOpen.value = true;
+    } finally {
+      streetLoading.value = false;
+    }
+  }, 300);
+});
+
 function onCityInput() {
   form.city_ref = '';
   form.warehouse = '';
@@ -121,6 +157,18 @@ function onCityInput() {
 function onWarehouseInput() {
   form.warehouse_ref = '';
   form.clearErrors('warehouse', 'warehouse_ref');
+}
+
+const streetLoading = ref(false);
+
+function onStreetInput() {
+  form.street_ref = '';
+  form.clearErrors('street', 'street_ref');
+}
+
+function chooseDeliveryType(type: 'warehouse' | 'address') {
+  form.delivery_type = type;
+  form.clearErrors('delivery_type', 'warehouse', 'warehouse_ref', 'street', 'street_ref', 'building', 'apartment');
 }
 
 const phoneError = 'Введіть повний номер у форматі +38 0XX XXX XX XX';
@@ -161,8 +209,13 @@ function submit() {
     return;
   }
 
-  if (!form.warehouse_ref) {
+  if (form.delivery_type === 'warehouse' && !form.warehouse_ref) {
     form.setError('warehouse', 'Оберіть відділення або поштомат зі списку.');
+    return;
+  }
+
+  if (form.delivery_type === 'address' && !form.street_ref) {
+    form.setError('street', 'Оберіть вулицю зі списку Нової пошти.');
     return;
   }
 
@@ -264,7 +317,19 @@ function submit() {
             </ul>
             <small v-if="form.errors.city">{{ form.errors.city }}</small>
           </label>
-          <label class="checkout-address checkout-autocomplete">
+          <fieldset class="checkout-delivery-methods checkout-payment-methods">
+            <legend>Спосіб доставки</legend>
+            <label :class="{ selected: form.delivery_type === 'warehouse' }">
+              <input :checked="form.delivery_type === 'warehouse'" type="radio" value="warehouse" @change="chooseDeliveryType('warehouse')" />
+              <span><strong>Відділення або поштомат</strong><small>Отримання у вибраному відділенні чи поштоматі Нової пошти</small></span>
+            </label>
+            <label :class="{ selected: form.delivery_type === 'address' }">
+              <input :checked="form.delivery_type === 'address'" type="radio" value="address" @change="chooseDeliveryType('address')" />
+              <span><strong>Адресна доставка Нової пошти</strong><small>Кур’єр доставить замовлення за вибраною адресою</small></span>
+            </label>
+            <small v-if="form.errors.delivery_type">{{ form.errors.delivery_type }}</small>
+          </fieldset>
+          <label v-if="form.delivery_type === 'warehouse'" class="checkout-address checkout-autocomplete">
             Відділення або поштомат Нової пошти
             <input v-model="form.warehouse" autocomplete="off" :disabled="!form.city_ref" :placeholder="form.city_ref ? 'Введіть номер або адресу' : 'Спочатку оберіть місто'" required @input="onWarehouseInput" @focus="warehouseOpen = warehouseSuggestions.length > 0" />
             <span v-if="warehouseLoading" class="field-status">Шукаємо відділення…</span>
@@ -275,6 +340,29 @@ function submit() {
             </ul>
             <small v-if="form.errors.warehouse">{{ form.errors.warehouse }}</small>
           </label>
+          <template v-else>
+            <label class="checkout-address checkout-autocomplete">
+              Вулиця
+              <input v-model="form.street" autocomplete="off" :disabled="!form.city_ref" :placeholder="form.city_ref ? 'Почніть вводити назву вулиці' : 'Спочатку оберіть місто'" required @input="onStreetInput" @focus="streetOpen = streetSuggestions.length > 0" />
+              <span v-if="streetLoading" class="field-status">Шукаємо вулицю…</span>
+              <ul v-if="streetOpen && streetSuggestions.length" class="autocomplete-list">
+                <li v-for="street in streetSuggestions" :key="street.ref">
+                  <button type="button" @click="chooseStreet(street)"><strong>{{ street.name }}</strong></button>
+                </li>
+              </ul>
+              <small v-if="form.errors.street">{{ form.errors.street }}</small>
+            </label>
+            <label>
+              Номер будинку
+              <input v-model="form.building" autocomplete="address-line2" maxlength="20" placeholder="Наприклад, 12А" required />
+              <small v-if="form.errors.building">{{ form.errors.building }}</small>
+            </label>
+            <label>
+              Квартира <span class="field-optional">(необов’язково)</span>
+              <input v-model="form.apartment" autocomplete="address-line3" maxlength="20" placeholder="Наприклад, 25" />
+              <small v-if="form.errors.apartment">{{ form.errors.apartment }}</small>
+            </label>
+          </template>
           <fieldset class="checkout-payment-methods">
             <legend>Спосіб оплати</legend>
             <label :class="{ selected: form.payment_method === 'online' }">

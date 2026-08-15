@@ -111,6 +111,7 @@ class MonoPaymentTest extends TestCase
                 'phone' => '+380958831985',
                 'city' => 'Київ',
                 'city_ref' => $cityRef,
+                'delivery_type' => 'warehouse',
                 'warehouse' => 'Відділення №1',
                 'warehouse_ref' => $warehouseRef,
                 'payment_method' => 'online',

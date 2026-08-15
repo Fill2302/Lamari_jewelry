@@ -18,6 +18,7 @@ class NovaPoshtaController extends Controller
             return response()->json(['data' => $novaPoshta->cities(mb_substr($query, 0, 80))]);
         } catch (Throwable $exception) {
             report($exception);
+
             return response()->json(['message' => 'Не вдалося завантажити міста. Спробуйте ще раз.'], 503);
         }
     }
@@ -33,7 +34,24 @@ class NovaPoshtaController extends Controller
             return response()->json(['data' => $novaPoshta->warehouses($data['city_ref'], trim($data['q'] ?? ''))]);
         } catch (Throwable $exception) {
             report($exception);
+
             return response()->json(['message' => 'Не вдалося завантажити відділення. Спробуйте ще раз.'], 503);
+        }
+    }
+
+    public function streets(Request $request, NovaPoshtaService $novaPoshta): JsonResponse
+    {
+        $data = $request->validate([
+            'city_ref' => ['required', 'uuid'],
+            'q' => ['required', 'string', 'min:2', 'max:80'],
+        ]);
+
+        try {
+            return response()->json(['data' => $novaPoshta->streets($data['city_ref'], trim($data['q']))]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json(['message' => 'Не вдалося завантажити вулиці. Спробуйте ще раз.'], 503);
         }
     }
 }

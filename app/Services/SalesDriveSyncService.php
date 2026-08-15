@@ -47,10 +47,10 @@ class SalesDriveSyncService
                 'shipping_method' => $deliveryMethod,
                 'shipping_address' => trim(($shipping['city'] ?? '').', '.($shipping['address'] ?? ''), ', '),
                 'novaposhta' => [
-                    'ServiceType' => 'Warehouse',
+                    'ServiceType' => ($shipping['delivery_type'] ?? 'warehouse') === 'address' ? 'Doors' : 'Warehouse',
                     'payer' => 'recipient',
                     'city' => $shipping['city'] ?? '',
-                    'WarehouseNumber' => $this->warehouseNumber((string) ($shipping['address'] ?? '')),
+                    'WarehouseNumber' => ($shipping['delivery_type'] ?? 'warehouse') === 'warehouse' ? $this->warehouseNumber((string) ($shipping['address'] ?? '')) : '',
                 ],
                 'comment' => 'Замовлення з '.config('services.salesdrive.source').'. '.($order->payment_method === 'wayforpay_deposit' ? 'Передплата 150 грн через WayForPay, залишок післяплатою.' : 'Передоплата онлайн.'),
                 'externalId' => $order->number,

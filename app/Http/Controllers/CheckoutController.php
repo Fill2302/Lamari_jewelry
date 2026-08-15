@@ -66,25 +66,34 @@ class CheckoutController extends Controller
                 'phone' => ['required', 'regex:/^\+380\d{9}$/'],
                 'city' => 'required|string|max:120',
                 'city_ref' => ['required', 'uuid'],
-                'warehouse' => 'required|string|max:255',
-                'warehouse_ref' => ['required', 'uuid'],
+                'delivery_type' => ['required', 'in:warehouse,address'],
+                'warehouse' => 'required_if:delivery_type,warehouse|nullable|string|max:255',
+                'warehouse_ref' => ['required_if:delivery_type,warehouse', 'nullable', 'uuid'],
+                'street' => 'required_if:delivery_type,address|nullable|string|max:160',
+                'street_ref' => ['required_if:delivery_type,address', 'nullable', 'uuid'],
+                'building' => 'required_if:delivery_type,address|nullable|string|max:20',
+                'apartment' => 'nullable|string|max:20',
                 'payment_method' => ['required', 'in:online,wayforpay_deposit'],
             ],
             ['phone.regex' => 'Введіть повний номер у форматі +38 0XX XXX XX XX.'],
         );
         try {
-            $warehouse = $novaPoshta->warehouse($d['city_ref'], $d['warehouse_ref']);
+            $destination = $d['delivery_type'] === 'warehouse'
+                ? $novaPoshta->warehouse($d['city_ref'], $d['warehouse_ref'])
+                : $novaPoshta->street($d['city_ref'], $d['street_ref']);
         } catch (Throwable) {
-            throw ValidationException::withMessages([
-                'warehouse' => 'Не вдалося перевірити відділення. Спробуйте ще раз.',
-            ]);
+            throw ValidationException::withMessages([$d['delivery_type'] === 'warehouse' ? 'warehouse' : 'street' => 'Не вдалося перевірити адресу. Спробуйте ще раз.']);
         }
 
-        if (! $warehouse) {
-            throw ValidationException::withMessages([
-                'warehouse' => 'Оберіть відділення або поштомат зі списку Нової пошти.',
-            ]);
+        if (! $destination) {
+            throw ValidationException::withMessages([$d['delivery_type'] === 'warehouse' ? 'warehouse' : 'street' => $d['delivery_type'] === 'warehouse'
+                ? 'Оберіть відділення або поштомат зі списку Нової пошти.'
+                : 'Оберіть вулицю зі списку Нової пошти.']);
         }
+
+        $address = $d['delivery_type'] === 'warehouse'
+            ? $destination['name']
+            : trim($destination['name'].', буд. '.$d['building'].(filled($d['apartment'] ?? null) ? ', кв. '.$d['apartment'] : ''));
 
         [$order,$payment] = $checkout->create([
             'first_name' => $d['first_name'],
@@ -94,10 +103,14 @@ class CheckoutController extends Controller
             'phone' => $d['phone'],
             'shipping_address' => [
                 'provider' => 'nova_poshta',
+                'delivery_type' => $d['delivery_type'],
                 'city' => $d['city'],
                 'city_ref' => $d['city_ref'],
-                'address' => $warehouse['name'],
-                'warehouse_ref' => $warehouse['ref'],
+                'address' => $address,
+                'warehouse_ref' => $d['delivery_type'] === 'warehouse' ? $destination['ref'] : null,
+                'street_ref' => $d['delivery_type'] === 'address' ? $destination['ref'] : null,
+                'building' => $d['delivery_type'] === 'address' ? $d['building'] : null,
+                'apartment' => $d['delivery_type'] === 'address' ? ($d['apartment'] ?? null) : null,
             ],
             'marketing_attribution' => $attribution->from($r),
         ], $cart->items(), $d['payment_method'], (string) $r->session()->get('promo_code', ''));

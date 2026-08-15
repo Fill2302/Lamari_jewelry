@@ -57,14 +57,14 @@ class TelegramOrderNotifier
             '<b>ПІБ:</b> '.$this->escape($order->customer_name),
             '<b>Email:</b> '.$this->escape($order->email),
             '<b>Телефон:</b> '.$this->escape($order->phone),
-            '<b>Спосіб доставки:</b> Нова Пошта',
+            '<b>Спосіб доставки:</b> '.(($shipping['delivery_type'] ?? 'warehouse') === 'address' ? 'Адресна доставка Нової Пошти' : 'Нова Пошта — відділення/поштомат'),
             '<b>Спосіб оплати:</b> '.match ($order->payment_method) {
                 'cash_on_delivery' => 'Оплата при отриманні',
                 'wayforpay_deposit' => 'Передплата 150 грн + післяплата',
                 default => 'Оплата карткою на сайті',
             },
             '<b>Місто:</b> '.$this->escape((string) ($shipping['city'] ?? '—')),
-            '<b>Відділення/поштомат:</b> '.$this->escape((string) ($shipping['address'] ?? '—')),
+            '<b>'.(($shipping['delivery_type'] ?? 'warehouse') === 'address' ? 'Адреса' : 'Відділення/поштомат').':</b> '.$this->escape((string) ($shipping['address'] ?? '—')),
             '<b>Примітка:</b> —',
         ]);
     }

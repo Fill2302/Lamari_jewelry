@@ -27,6 +27,7 @@ Route::get('/virtual-try-ons/{tryOn:token}', [VirtualTryOnController::class, 'st
 Route::get('/virtual-try-ons/{tryOn:token}/result', [VirtualTryOnController::class, 'result'])->middleware('throttle:30,1')->name('virtual-try-ons.result');
 Route::get('/api/delivery/nova-poshta/cities', [NovaPoshtaController::class, 'cities'])->middleware('throttle:60,1');
 Route::get('/api/delivery/nova-poshta/warehouses', [NovaPoshtaController::class, 'warehouses'])->middleware('throttle:60,1');
+Route::get('/api/delivery/nova-poshta/streets', [NovaPoshtaController::class, 'streets'])->middleware('throttle:60,1');
 Route::get('/information/{slug}', function (string $slug) {
     $pages = [
         'about' => [
