@@ -237,7 +237,7 @@ onUnmounted(() => {
       </div>
       <div class="cart-drawer-sticky">
       <section v-if="page.props.cartPreview.recommendations?.length" class="cart-recommendations" aria-labelledby="cart-recommendations-title">
-        <h3 id="cart-recommendations-title">Доповнити</h3>
+        <h3 id="cart-recommendations-title"><span>Доповнити образ</span><small v-if="relatedDiscount(page.props.cartPreview.recommendations[0])">−{{ relatedDiscount(page.props.cartPreview.recommendations[0]) }}% при додаванні</small></h3>
         <div class="cart-recommendations-track">
           <article v-for="product in page.props.cartPreview.recommendations" :key="product.id" class="cart-recommendation-card">
             <Link :href="`/products/${product.slug}`" @click="cartOpen=false"><img :src="relatedImage(product)" :alt="product.name"><span>{{ product.name }}</span></Link>
