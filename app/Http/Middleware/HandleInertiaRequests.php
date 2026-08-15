@@ -38,7 +38,12 @@ class HandleInertiaRequests extends Middleware
                                 ->whereColumn('stock_on_hand', '>', 'stock_reserved'))
                             ->with(['variants', 'media'])])
                         ->get()
-                        ->flatMap->cartAddonProducts
+                        ->flatMap(fn (Product $source) => $source->cartAddonProducts->map(function (Product $addon) use ($source) {
+                            $addon->setAttribute('cart_addon_source_product_id', $source->id);
+                            $addon->setAttribute('cart_addon_discount_percentage', (int) $source->cart_addon_discount_percentage);
+
+                            return $addon;
+                        }))
                         ->whereNotIn('id', $productIds)
                         ->unique('id')
                         ->take(8)

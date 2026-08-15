@@ -3446,6 +3446,21 @@ body.cart-is-open {
 .cart-recommendation-card > div b {
     font-size: 0.75rem;
 }
+.cart-recommendation-price {
+    display: grid;
+    gap: 0.1rem;
+    line-height: 1;
+}
+.cart-recommendation-price s {
+    color: #897c73;
+    font-size: 0.65rem;
+}
+.cart-recommendation-price em {
+    color: #9b382b;
+    font-size: 0.62rem;
+    font-style: normal;
+    font-weight: 600;
+}
 .cart-recommendation-card .complete-look-add:disabled {
     cursor: not-allowed;
     opacity: 0.45;

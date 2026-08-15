@@ -63,9 +63,11 @@ const remove = (item:any) => router.delete(`/cart/${item.variant.id}`, { preserv
 const relatedVariant = (product:any) => product.variants?.find((variant:any) => variant.is_active && variant.stock_on_hand > variant.stock_reserved);
 const relatedImage = (product:any) => asset(product.media?.find((item:any) => item.type === 'image')?.url || product.image_url);
 const relatedPrice = (product:any) => relatedVariant(product)?.effective_price_amount ?? relatedVariant(product)?.price_amount ?? 0;
+const relatedDiscount = (product:any) => Math.min(100, Math.max(0, Number(product.cart_addon_discount_percentage || 0)));
+const relatedDiscountedPrice = (product:any) => Math.round(relatedPrice(product) * (100 - relatedDiscount(product)) / 100);
 const addRelated = (product:any) => {
   const variant = relatedVariant(product);
-  if (variant) router.post(`/cart/${variant.id}`, { quantity: 1 }, { preserveScroll: true });
+  if (variant) router.post(`/cart/${variant.id}/addon`, { source_product_id: product.cart_addon_source_product_id }, { preserveScroll: true });
 };
 const toggleCategory = (categoryId:number) => {
   expandedCategories.value = expandedCategories.value.includes(categoryId)
@@ -239,7 +241,7 @@ onUnmounted(() => {
         <div class="cart-recommendations-track">
           <article v-for="product in page.props.cartPreview.recommendations" :key="product.id" class="cart-recommendation-card">
             <Link :href="`/products/${product.slug}`" @click="cartOpen=false"><img :src="relatedImage(product)" :alt="product.name"><span>{{ product.name }}</span></Link>
-            <div><b>{{ money(relatedPrice(product)) }} ₴</b><button type="button" class="complete-look-add" :disabled="!relatedVariant(product)" :aria-label="`Додати ${product.name} у кошик`" @click="addRelated(product)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg><span aria-hidden="true">+</span></button></div>
+            <div><span class="cart-recommendation-price"><s v-if="relatedDiscount(product)">{{ money(relatedPrice(product)) }} ₴</s><b>{{ money(relatedDiscountedPrice(product)) }} ₴</b><em v-if="relatedDiscount(product)">−{{ relatedDiscount(product) }}%</em></span><button type="button" class="complete-look-add" :disabled="!relatedVariant(product)" :aria-label="`Додати ${product.name} у кошик`" @click="addRelated(product)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.3 8H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg><span aria-hidden="true">+</span></button></div>
           </article>
         </div>
       </section>

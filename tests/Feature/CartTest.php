@@ -57,7 +57,7 @@ class CartTest extends TestCase
     public function test_cart_preview_includes_available_cart_addon_products(): void
     {
         $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
-        $primary = Product::create(['category_id' => $category->id, 'name' => 'Основний товар', 'slug' => 'primary', 'description' => 'Опис', 'is_active' => true]);
+        $primary = Product::create(['category_id' => $category->id, 'name' => 'Основний товар', 'slug' => 'primary', 'description' => 'Опис', 'is_active' => true, 'cart_addon_discount_percentage' => 15]);
         $recommended = Product::create(['category_id' => $category->id, 'name' => 'Рекомендований товар', 'slug' => 'recommended', 'description' => 'Опис', 'is_active' => true]);
         $primaryVariant = ProductVariant::create(['product_id' => $primary->id, 'name' => '40 см', 'sku' => 'K1', 'price_amount' => 100000, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
         ProductVariant::create(['product_id' => $recommended->id, 'name' => 'Один розмір', 'sku' => 'R1', 'price_amount' => 50000, 'stock_on_hand' => 2, 'stock_reserved' => 0, 'is_active' => true]);
@@ -68,6 +68,42 @@ class CartTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('cartPreview.items.0.quantity', 1)
                 ->where('cartPreview.subtotal', 100000)
-                ->where('cartPreview.recommendations.0.id', $recommended->id));
+                ->where('cartPreview.recommendations.0.id', $recommended->id)
+                ->where('cartPreview.recommendations.0.cart_addon_source_product_id', $primary->id)
+                ->where('cartPreview.recommendations.0.cart_addon_discount_percentage', 15));
+    }
+
+    public function test_cart_addon_discount_is_applied_only_through_configured_recommendation(): void
+    {
+        $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
+        $primary = Product::create(['category_id' => $category->id, 'name' => 'Основний товар', 'slug' => 'primary', 'description' => 'Опис', 'is_active' => true, 'cart_addon_discount_percentage' => 15]);
+        $recommended = Product::create(['category_id' => $category->id, 'name' => 'Рекомендований товар', 'slug' => 'recommended', 'description' => 'Опис', 'is_active' => true]);
+        $primaryVariant = ProductVariant::create(['product_id' => $primary->id, 'name' => '40 см', 'sku' => 'K1', 'price_amount' => 100000, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
+        $recommendedVariant = ProductVariant::create(['product_id' => $recommended->id, 'name' => 'Один розмір', 'sku' => 'R1', 'price_amount' => 50000, 'stock_on_hand' => 2, 'stock_reserved' => 0, 'is_active' => true]);
+        $primary->cartAddonProducts()->attach($recommended->id, ['position' => 1]);
+
+        $this->withSession(['cart' => [$primaryVariant->id => ['quantity' => 1]]])
+            ->post("/cart/{$recommendedVariant->id}/addon", ['source_product_id' => $primary->id])
+            ->assertRedirect()
+            ->assertSessionHas("cart.{$recommendedVariant->id}.quantity", 1);
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('cartPreview.subtotal', 142500)
+            ->where('cartPreview.items.1.discount_total', 7500)
+            ->where('cartPreview.items.1.discount_percentage', 15));
+    }
+
+    public function test_cart_addon_endpoint_rejects_unconfigured_product(): void
+    {
+        $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
+        $primary = Product::create(['category_id' => $category->id, 'name' => 'Основний товар', 'slug' => 'primary', 'description' => 'Опис', 'is_active' => true]);
+        $other = Product::create(['category_id' => $category->id, 'name' => 'Інший товар', 'slug' => 'other', 'description' => 'Опис', 'is_active' => true]);
+        $primaryVariant = ProductVariant::create(['product_id' => $primary->id, 'name' => '40 см', 'sku' => 'K1', 'price_amount' => 100000, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
+        $otherVariant = ProductVariant::create(['product_id' => $other->id, 'name' => 'Один розмір', 'sku' => 'R1', 'price_amount' => 50000, 'stock_on_hand' => 2, 'stock_reserved' => 0, 'is_active' => true]);
+
+        $this->withSession(['cart' => [$primaryVariant->id => ['quantity' => 1]]])
+            ->post("/cart/{$otherVariant->id}/addon", ['source_product_id' => $primary->id])
+            ->assertStatus(422)
+            ->assertSessionMissing("cart.{$otherVariant->id}");
     }
 }

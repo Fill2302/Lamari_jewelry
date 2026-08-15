@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\ProductVariant;
-use Illuminate\Support\Collection;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Collection;
 
 class CartService
 {
@@ -31,11 +31,31 @@ class CartService
         $this->session->put('cart_bundles', $bundles);
     }
 
+    public function addCartAddon(ProductVariant $variant, int $sourceProductId, int $percentage): void
+    {
+        $this->add($variant, 1);
+
+        $addons = $this->session->get('cart_addons', []);
+        $addons[$variant->id] = ['source_product_id' => $sourceProductId, 'percentage' => min(100, max(0, $percentage))];
+        $this->session->put('cart_addons', $addons);
+    }
+
     public function remove(int $id): void
     {
         $c = $this->session->get('cart', []);
         unset($c[$id]);
         $this->session->put('cart', $c);
+
+        $removedProductId = ProductVariant::query()->whereKey($id)->value('product_id');
+        $sourceStillInCart = ProductVariant::query()
+            ->where('product_id', $removedProductId)
+            ->whereIn('id', array_map('intval', array_keys($c)))
+            ->exists();
+        $addons = collect($this->session->get('cart_addons', []))
+            ->reject(fn (array $addon, int|string $variantId): bool => (int) $variantId === $id
+                || (! $sourceStillInCart && (int) ($addon['source_product_id'] ?? 0) === (int) $removedProductId)
+            )->all();
+        $this->session->put('cart_addons', $addons);
     }
 
     public function update(ProductVariant $variant, int $quantity): void
@@ -87,6 +107,16 @@ class CartService
                 $percentages[$variantId][0] = max($percentages[$variantId][0] ?? 0, (int) $bundle['percentage']);
             }
         }
+        $cartProductIds = $variants->pluck('product_id')->map(fn ($id): int => (int) $id);
+        foreach ($this->session->get('cart_addons', []) as $variantId => $addon) {
+            if (! isset($c[$variantId]) || ! $cartProductIds->contains((int) ($addon['source_product_id'] ?? 0))) {
+                continue;
+            }
+            $percentages[$variantId][0] = max(
+                $percentages[$variantId][0] ?? 0,
+                min(100, max(0, (int) ($addon['percentage'] ?? 0))),
+            );
+        }
 
         return $variants->map(function ($variant) use ($c, $percentages) {
             $quantity = $c[$variant->id]['quantity'];
@@ -112,5 +142,6 @@ class CartService
     {
         $this->session->forget('cart');
         $this->session->forget('cart_bundles');
+        $this->session->forget('cart_addons');
     }
 }

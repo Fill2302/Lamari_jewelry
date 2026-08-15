@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\CartService;
 use Illuminate\Http\RedirectResponse;
@@ -55,6 +56,24 @@ class CartController extends Controller
         $cart->addBundle($variant, $relatedVariants, (int) $variant->product->bundle_discount_percentage);
 
         return back()->with(['success' => 'Комплект додано до кошика.', 'cartOpen' => true]);
+    }
+
+    public function addCartAddon(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse
+    {
+        $data = $request->validate(['source_product_id' => 'required|integer|exists:products,id']);
+        $source = Product::query()->findOrFail($data['source_product_id']);
+        $cartVariantIds = array_map('intval', array_keys($request->session()->get('cart', [])));
+        $sourceIsInCart = ProductVariant::query()->where('product_id', $source->id)->whereIn('id', $cartVariantIds)->exists();
+
+        abort_unless(
+            $sourceIsInCart && $source->cartAddonProducts()->whereKey($variant->product_id)->exists(),
+            422,
+            'Товар не належить до налаштованого блоку «Доповнити».'
+        );
+
+        $cart->addCartAddon($variant, $source->id, (int) $source->cart_addon_discount_percentage);
+
+        return back()->with(['success' => 'Прикрасу зі знижкою додано до кошика.', 'cartOpen' => true]);
     }
 
     public function update(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse
