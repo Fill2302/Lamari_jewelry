@@ -39,8 +39,7 @@ class ProductsTable
                         ->unique()
                         ->implode(', '))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query
-                        ->whereHas('variants', fn (Builder $variants): Builder => $variants
-                            ->where('sku', 'like', "%{$search}%"))),
+                        ->whereVariantSkuContainsInsensitive($search)),
                 SelectColumn::make('payment_destination')
                     ->label('ФОП оплати')
                     ->options([

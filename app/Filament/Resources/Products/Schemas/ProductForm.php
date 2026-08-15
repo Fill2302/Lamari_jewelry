@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Models\Product;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
@@ -123,6 +124,9 @@ class ProductForm
                     ->multiple()
                     ->searchable()
                     ->preload()
+                    ->searchPrompt('Введіть назву або артикул товару')
+                    ->getSearchResultsUsing(fn (string $search, ?Product $record): array => static::searchProducts($search, $record))
+                    ->getOptionLabelsUsing(fn (array $values): array => static::productLabels($values))
                     ->helperText('Виберіть товари, які показуватимуться комплектом у картці цього товару.')
                     ->columnSpanFull(),
                 TextInput::make('bundle_discount_percentage')
@@ -139,6 +143,9 @@ class ProductForm
                     ->multiple()
                     ->searchable()
                     ->preload()
+                    ->searchPrompt('Введіть назву або артикул товару')
+                    ->getSearchResultsUsing(fn (string $search, ?Product $record): array => static::searchProducts($search, $record))
+                    ->getOptionLabelsUsing(fn (array $values): array => static::productLabels($values))
                     ->helperText('Виберіть товари, які показуватимуться в горизонтальному блоці рекомендацій після «Разом дешевше».')
                     ->columnSpanFull(),
                 Select::make('cartAddonProducts')
@@ -147,6 +154,9 @@ class ProductForm
                     ->multiple()
                     ->searchable()
                     ->preload()
+                    ->searchPrompt('Введіть назву або артикул товару')
+                    ->getSearchResultsUsing(fn (string $search, ?Product $record): array => static::searchProducts($search, $record))
+                    ->getOptionLabelsUsing(fn (array $values): array => static::productLabels($values))
                     ->helperText('Виберіть товари, які показуватимуться в закріпленому блоці над кнопкою оформлення замовлення, коли цей товар є в кошику.')
                     ->columnSpanFull(),
                 TextInput::make('cart_addon_discount_percentage')
@@ -244,5 +254,36 @@ class ProductForm
                     ->required(),
                 DateTimePicker::make('published_at'),
             ]);
+    }
+
+    private static function searchProducts(string $search, ?Product $record): array
+    {
+        return Product::query()
+            ->when($record, fn ($query) => $query->whereKeyNot($record->getKey()))
+            ->where(fn ($query) => $query
+                ->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($search).'%'])
+                ->orWhere(fn ($query) => $query->whereVariantSkuContainsInsensitive($search)))
+            ->with('variants:id,product_id,sku')
+            ->limit(50)
+            ->get()
+            ->mapWithKeys(fn (Product $product): array => [$product->id => static::productLabel($product)])
+            ->all();
+    }
+
+    private static function productLabels(array $values): array
+    {
+        return Product::query()
+            ->with('variants:id,product_id,sku')
+            ->whereIn('id', $values)
+            ->get()
+            ->mapWithKeys(fn (Product $product): array => [$product->id => static::productLabel($product)])
+            ->all();
+    }
+
+    private static function productLabel(Product $product): string
+    {
+        $articles = $product->variants->pluck('sku')->filter()->unique()->implode(', ');
+
+        return $articles === '' ? $product->name : "{$product->name} — {$articles}";
     }
 }

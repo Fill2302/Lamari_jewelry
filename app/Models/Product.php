@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -65,6 +66,12 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class);
+    }
+
+    public function scopeWhereVariantSkuContainsInsensitive(Builder $query, string $search): Builder
+    {
+        return $query->whereHas('variants', fn (Builder $variants): Builder => $variants
+            ->whereRaw('LOWER(sku) LIKE ?', ['%'.mb_strtolower($search).'%']));
     }
 
     public function media(): HasMany

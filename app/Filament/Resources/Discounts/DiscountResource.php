@@ -93,8 +93,8 @@ class DiscountResource extends Resource
                 ->searchPrompt('Введіть артикул товару')
                 ->noSearchResultsMessage('Товар з таким артикулом не знайдено')
                 ->getSearchResultsUsing(fn (string $search): array => Product::query()
-                    ->whereHas('variants', fn ($query) => $query->where('sku', 'like', '%'.$search.'%'))
-                    ->with(['variants' => fn ($query) => $query->where('sku', 'like', '%'.$search.'%')])
+                    ->whereVariantSkuContainsInsensitive($search)
+                    ->with('variants:id,product_id,sku')
                     ->limit(50)
                     ->get()
                     ->mapWithKeys(fn (Product $product): array => [
