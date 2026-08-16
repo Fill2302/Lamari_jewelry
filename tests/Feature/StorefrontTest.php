@@ -149,6 +149,19 @@ class StorefrontTest extends TestCase
                 ->where('searchQuery', $skuFragment));
     }
 
+    public function test_favorites_page_returns_active_products(): void
+    {
+        $this->seed();
+
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        $this->get('/favorites')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Favorites')
+                ->where('products.0.id', $product->id));
+    }
+
     public function test_a_product_can_appear_in_its_regular_category_and_a_collection(): void
     {
         $regular = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);

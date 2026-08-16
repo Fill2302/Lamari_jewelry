@@ -303,6 +303,18 @@ function submit() {
             <input v-model="form.email" type="email" inputmode="email" autocomplete="email" required />
             <small v-if="form.errors.email">{{ form.errors.email }}</small>
           </label>
+          <fieldset class="checkout-delivery-methods checkout-payment-methods">
+            <legend>Спосіб доставки</legend>
+            <label :class="{ selected: form.delivery_type === 'warehouse' }">
+              <input :checked="form.delivery_type === 'warehouse'" type="radio" value="warehouse" @change="chooseDeliveryType('warehouse')" />
+              <span><strong>Відділення або поштомат</strong><small>Отримання у вибраному відділенні чи поштоматі Нової пошти</small></span>
+            </label>
+            <label :class="{ selected: form.delivery_type === 'address' }">
+              <input :checked="form.delivery_type === 'address'" type="radio" value="address" @change="chooseDeliveryType('address')" />
+              <span><strong>Адресна доставка Нової пошти</strong><small>Кур’єр доставить замовлення за вибраною адресою</small></span>
+            </label>
+            <small v-if="form.errors.delivery_type">{{ form.errors.delivery_type }}</small>
+          </fieldset>
           <label class="checkout-autocomplete">
             Місто
             <div class="quick-cities" aria-label="Популярні міста">
@@ -317,18 +329,6 @@ function submit() {
             </ul>
             <small v-if="form.errors.city">{{ form.errors.city }}</small>
           </label>
-          <fieldset class="checkout-delivery-methods checkout-payment-methods">
-            <legend>Спосіб доставки</legend>
-            <label :class="{ selected: form.delivery_type === 'warehouse' }">
-              <input :checked="form.delivery_type === 'warehouse'" type="radio" value="warehouse" @change="chooseDeliveryType('warehouse')" />
-              <span><strong>Відділення або поштомат</strong><small>Отримання у вибраному відділенні чи поштоматі Нової пошти</small></span>
-            </label>
-            <label :class="{ selected: form.delivery_type === 'address' }">
-              <input :checked="form.delivery_type === 'address'" type="radio" value="address" @change="chooseDeliveryType('address')" />
-              <span><strong>Адресна доставка Нової пошти</strong><small>Кур’єр доставить замовлення за вибраною адресою</small></span>
-            </label>
-            <small v-if="form.errors.delivery_type">{{ form.errors.delivery_type }}</small>
-          </fieldset>
           <label v-if="form.delivery_type === 'warehouse'" class="checkout-address checkout-autocomplete">
             Відділення або поштомат Нової пошти
             <input v-model="form.warehouse" autocomplete="off" :disabled="!form.city_ref" :placeholder="form.city_ref ? 'Введіть номер або адресу' : 'Спочатку оберіть місто'" required @input="onWarehouseInput" @focus="warehouseOpen = warehouseSuggestions.length > 0" />

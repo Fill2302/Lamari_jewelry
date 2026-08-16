@@ -20,6 +20,7 @@ Route::get('/', [StoreController::class, 'home'])->name('home');
 Route::get('/internal/gemini-key/setup', [GeminiKeySetupController::class, 'show'])->middleware('signed')->name('gemini-key.setup');
 Route::post('/internal/gemini-key/setup', [GeminiKeySetupController::class, 'store'])->middleware(['signed', 'throttle:5,1'])->name('gemini-key.store');
 Route::get('/catalog', [StoreController::class, 'catalog'])->name('catalog');
+Route::get('/favorites', [StoreController::class, 'favorites'])->name('favorites');
 Route::get('/categories/{category:slug}', [StoreController::class, 'category'])->name('categories.show');
 Route::get('/products/{product:slug}', [StoreController::class, 'product'])->name('products.show');
 Route::post('/products/{product:slug}/virtual-try-on', [VirtualTryOnController::class, 'store'])->middleware('throttle:virtual-try-on-submissions')->name('virtual-try-ons.store');
