@@ -479,7 +479,7 @@ const schema = computed(() => ({
           <p class="product-letter-label">Виберіть літеру:</p>
           <div class="variant-pills variant-pills--round"><button v-for="v in letterVariants" :key="v.id" :class="{ active: selectedLetter === v.name }" @click="selectedLetter = v.name">{{ v.name }}</button></div>
         </div>
-        <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected || (requiresLetterChoice && !selectedLetter)">Оформити замовлення</button>
+        <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected || (requiresLetterChoice && !selectedLetter)">Купити</button>
         <button v-if="tryOnEnabled" type="button" class="virtual-try-on-trigger" @click="tryOnOpen = true">
           <span>✦</span> {{ tryOnTitle }} на своєму фото
         </button>
