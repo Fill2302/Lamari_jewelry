@@ -57,6 +57,10 @@ const cartDiscount = () => page.props.cartPreview.items.reduce((sum:number, item
 const asset = (url?: string) => !url ? '' : url.startsWith('http') ? url : `/storage/${url}`;
 const itemImage = (item: any) => asset(item.variant.product.media?.find((m:any) => m.type === 'image')?.url || item.variant.product.image_url);
 const displaySku = (variant:any) => String(variant?.sku || '').replace(/-\d+(?:[.,]\d+)?$/u, '');
+const showVariantSelector = (item:any) => !(
+  item.variant.product.variants?.length === 1
+  && /^Стандарт(?:н(?:ий|а|е))?$/iu.test(String(item.variant.product.variants[0]?.name || '').trim())
+);
 const setQuantity = (item:any, quantity:number) => router.put(`/cart/${item.variant.id}`, { quantity }, { preserveScroll: true });
 const setVariant = (item:any, variantId:number) => router.put(`/cart/${item.variant.id}/variant`, { variant_id: variantId }, { preserveScroll: true });
 const remove = (item:any) => router.delete(`/cart/${item.variant.id}`, { preserveScroll: true });
@@ -230,7 +234,7 @@ onUnmounted(() => {
       <div class="cart-drawer-body">
         <article v-for="item in page.props.cartPreview.items" :key="item.variant.id" class="drawer-item">
           <img :src="itemImage(item)" :alt="item.variant.product.name" />
-          <div class="drawer-item-info"><Link :href="`/products/${item.variant.product.slug}`" @click="cartOpen=false">{{ item.variant.product.name }}</Link><small>Артикул {{ displaySku(item.variant) }}</small><label class="cart-size">Довжина<select :value="item.variant.id" @change="setVariant(item, Number(($event.target as HTMLSelectElement).value))"><option v-for="variant in item.variant.product.variants" :key="variant.id" :value="variant.id" :disabled="!variant.is_active || variant.stock_on_hand <= variant.stock_reserved">{{ variant.name }}</option></select></label><div class="drawer-item-calculation"><span class="drawer-unit-price"><del v-if="item.discount_total">{{ money(item.original_total / item.quantity) }} ₴</del><b>{{ money(item.total / item.quantity) }} ₴</b></span><div class="qty"><button aria-label="Зменшити кількість" @click="setQuantity(item,item.quantity-1)">−</button><span>{{ item.quantity }}</span><button aria-label="Збільшити кількість" @click="setQuantity(item,item.quantity+1)" :disabled="item.quantity >= item.variant.stock_on_hand-item.variant.stock_reserved">+</button></div><strong>{{ money(item.total) }} ₴</strong></div></div>
+          <div class="drawer-item-info" :class="{ 'no-variant-choice': !showVariantSelector(item) }"><Link :href="`/products/${item.variant.product.slug}`" @click="cartOpen=false">{{ item.variant.product.name }}</Link><small>Артикул {{ displaySku(item.variant) }}</small><label v-if="showVariantSelector(item)" class="cart-size">Довжина<select :value="item.variant.id" @change="setVariant(item, Number(($event.target as HTMLSelectElement).value))"><option v-for="variant in item.variant.product.variants" :key="variant.id" :value="variant.id" :disabled="!variant.is_active || variant.stock_on_hand <= variant.stock_reserved">{{ variant.name }}</option></select></label><div class="drawer-item-calculation"><span class="drawer-unit-price"><del v-if="item.discount_total">{{ money(item.original_total / item.quantity) }} ₴</del><b>{{ money(item.total / item.quantity) }} ₴</b></span><div class="qty"><button aria-label="Зменшити кількість" @click="setQuantity(item,item.quantity-1)">−</button><span>{{ item.quantity }}</span><button aria-label="Збільшити кількість" @click="setQuantity(item,item.quantity+1)" :disabled="item.quantity >= item.variant.stock_on_hand-item.variant.stock_reserved">+</button></div><strong>{{ money(item.total) }} ₴</strong></div></div>
           <button class="drawer-item-remove" aria-label="Видалити товар" @click="remove(item)">×</button>
         </article>
       </div>

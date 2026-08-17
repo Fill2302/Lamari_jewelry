@@ -19,6 +19,10 @@
     background: #fff;
     line-height: 1.55;
 }
+html,
+body {
+    background: #fff;
+}
 * {
     box-sizing: border-box;
 }
