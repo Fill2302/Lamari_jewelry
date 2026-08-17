@@ -57,11 +57,16 @@ const syncCartScrollLock = () => {
 };
 watch(cartOpen, syncCartScrollLock);
 const money = (amount: number) => (amount / 100).toLocaleString('uk-UA');
+const cloneCartData = <T,>(value:T):T => JSON.parse(JSON.stringify(value));
 const syncCartPreview = (preview:any) => {
-  cartItems.value = structuredClone(preview?.items || []);
+  cartItems.value = cloneCartData(preview?.items || []);
   cartSubtotal.value = Number(preview?.subtotal || 0);
 };
-watch(() => page.props.cartPreview, syncCartPreview, { immediate: true, deep: true });
+watch(
+  () => [page.props.cartCount, page.props.cartPreview?.subtotal],
+  () => syncCartPreview(page.props.cartPreview),
+  { immediate: true },
+);
 const cartCount = computed(() => cartItems.value.reduce((sum:number, item:any) => sum + item.quantity, 0));
 const cartDiscount = () => cartItems.value.reduce((sum:number, item:any) => sum + (item.discount_total || 0), 0);
 const asset = (url?: string) => !url ? '' : url.startsWith('http') ? url : `/storage/${url}`;
@@ -98,7 +103,7 @@ const markCartUpdating = (variantId:number, updating:boolean) => {
 const setQuantity = async (item:any, quantity:number) => {
   if (cartUpdating.value.has(item.variant.id) || quantity < 0) return;
   const variantId = item.variant.id;
-  const previous = structuredClone({ items: cartItems.value, subtotal: cartSubtotal.value });
+  const previous = cloneCartData({ items: cartItems.value, subtotal: cartSubtotal.value });
   const ratio = item.original_total > 0 ? item.total / item.original_total : 1;
   item.quantity = quantity;
   item.original_total = item.variant.original_price_amount * quantity;
@@ -123,7 +128,7 @@ const setVariant = async (item:any, variantId:number) => {
   if (variantId === previousVariantId || cartUpdating.value.has(previousVariantId)) return;
   const replacement = item.variant.product.variants.find((variant:any) => variant.id === variantId);
   if (!replacement) return;
-  const previous = structuredClone({ items: cartItems.value, subtotal: cartSubtotal.value });
+  const previous = cloneCartData({ items: cartItems.value, subtotal: cartSubtotal.value });
   const ratio = item.original_total > 0 ? item.total / item.original_total : 1;
   item.variant = { ...replacement, product: item.variant.product };
   item.original_total = replacement.original_price_amount * item.quantity;
