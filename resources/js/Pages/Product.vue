@@ -8,15 +8,21 @@ const privatInstallmentsIcon = '/images/payment/privat-installments.svg';
 const isLetterVariant = (variant: any) => /^\p{L}$/u.test(String(variant?.name || '').trim());
 const letterVariants = computed(() => p.product.variants.filter(isLetterVariant));
 const requiresLetterChoice = computed(() => letterVariants.value.length > 0);
-const primaryVariants = computed(() => requiresLetterChoice.value
-  ? p.product.variants.filter((variant: any) => !isLetterVariant(variant))
+const primaryVariants = computed(() => p.product.variants.filter((variant: any) => !isLetterVariant(variant)));
+const hasPrimaryVariants = computed(() => primaryVariants.value.length > 0);
+const displayedPrimaryVariants = computed(() => requiresLetterChoice.value
+  ? primaryVariants.value
   : p.product.variants);
-const selected = ref(primaryVariants.value[0]?.id);
+const selected = ref(displayedPrimaryVariants.value[0]?.id ?? letterVariants.value[0]?.id);
 const selectedLetter = ref('');
-const showVariantSelector = computed(() => !(
-  p.product.variants.length === 1
-  && /^Стандарт(?:н(?:ий|а|е))?$/iu.test(String(p.product.variants[0]?.name || '').trim())
+const showVariantSelector = computed(() => hasPrimaryVariants.value && !(
+  displayedPrimaryVariants.value.length === 1
+  && /^Стандарт(?:н(?:ий|а|е))?$/iu.test(String(displayedPrimaryVariants.value[0]?.name || '').trim())
 ));
+const selectLetter = (variant: any) => {
+  selectedLetter.value = variant.name;
+  if (!hasPrimaryVariants.value) selected.value = variant.id;
+};
 const form = useForm({ quantity: 1, letter: '' });
 const add = () => {
   if (!selected.value || (requiresLetterChoice.value && !selectedLetter.value)) return;
@@ -473,11 +479,11 @@ const schema = computed(() => ({
         </div>
         <span v-if="showVariantSelector" class="visually-hidden">Оберіть розмір</span>
         <div v-if="showVariantSelector" class="product-size-options">
-          <div class="variant-pills variant-pills--round"><button v-for="v in primaryVariants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
+          <div class="variant-pills variant-pills--round"><button v-for="v in displayedPrimaryVariants" :key="v.id" :class="{ active: selected === v.id }" @click="selected = v.id">{{ v.name }}</button></div>
         </div>
         <div v-if="requiresLetterChoice" class="product-letter-options">
           <p class="product-letter-label">Виберіть літеру:</p>
-          <div class="variant-pills variant-pills--round"><button v-for="v in letterVariants" :key="v.id" :class="{ active: selectedLetter === v.name }" @click="selectedLetter = v.name">{{ v.name }}</button></div>
+          <div class="variant-pills variant-pills--round"><button v-for="v in letterVariants" :key="v.id" :class="{ active: selectedLetter === v.name }" @click="selectLetter(v)">{{ v.name }}</button></div>
         </div>
         <button ref="buyButton" class="button buy" @click="add" :disabled="form.processing || !selected || (requiresLetterChoice && !selectedLetter)">Купити</button>
         <button v-if="tryOnEnabled" type="button" class="virtual-try-on-trigger" @click="tryOnOpen = true">

@@ -344,6 +344,6 @@ watch(catalogColumns, (columns) => {
       </template>
       <Link v-if="pagination.nextUrl" :href="pagination.nextUrl" class="pagination-arrow" aria-label="Наступна сторінка">→</Link>
     </nav>
-    <section v-else class="empty-category">За вибраними фільтрами товарів не знайдено.</section>
+    <section v-if="!products.length" class="empty-category">За вибраними фільтрами товарів не знайдено.</section>
   </StoreLayout>
 </template>
