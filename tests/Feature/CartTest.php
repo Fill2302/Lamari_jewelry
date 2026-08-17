@@ -54,6 +54,35 @@ class CartTest extends TestCase
             ->assertSessionHas("cart.{$variant->id}.quantity", 2);
     }
 
+    public function test_cart_quantity_update_can_return_compact_json_preview(): void
+    {
+        $this->seed();
+        $variant = ProductVariant::firstOrFail();
+
+        $this->withSession(['cart' => [$variant->id => ['quantity' => 1]]])
+            ->putJson("/cart/{$variant->id}", ['quantity' => 2, '_cart_preview' => true])
+            ->assertOk()
+            ->assertJsonPath('items.0.quantity', 2)
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('subtotal', $variant->original_price_amount * 2);
+    }
+
+    public function test_cart_variant_update_can_return_compact_json_preview(): void
+    {
+        $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);
+        $product = Product::create(['category_id' => $category->id, 'name' => 'Кольє', 'slug' => 'necklace', 'description' => 'Опис', 'is_active' => true]);
+        $short = ProductVariant::create(['product_id' => $product->id, 'name' => '36 см', 'sku' => 'K1-36', 'price_amount' => 145000, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
+        $long = ProductVariant::create(['product_id' => $product->id, 'name' => '45 см', 'sku' => 'K1-45', 'price_amount' => 163100, 'stock_on_hand' => 5, 'stock_reserved' => 0, 'is_active' => true]);
+
+        $this->withSession(['cart' => [$short->id => ['quantity' => 2]]])
+            ->putJson("/cart/{$short->id}/variant", ['variant_id' => $long->id, '_cart_preview' => true])
+            ->assertOk()
+            ->assertJsonPath('items.0.variant.id', $long->id)
+            ->assertJsonPath('items.0.quantity', 2)
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('subtotal', 326200);
+    }
+
     public function test_cart_preview_includes_available_cart_addon_products(): void
     {
         $category = Category::create(['name' => 'Кольє', 'slug' => 'necklaces', 'is_active' => true]);

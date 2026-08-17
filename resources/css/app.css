@@ -3378,6 +3378,11 @@ body.cart-is-open {
     padding: 0.6rem 0 0.67rem;
     border-top: 1px solid #d7cec5;
 }
+.cart-update-error {
+    margin: 0 0 0.45rem;
+    color: #b52d1d;
+    font-size: 0.78rem;
+}
 .cart-drawer-sticky {
     flex: 0 0 auto;
     background: #fff;

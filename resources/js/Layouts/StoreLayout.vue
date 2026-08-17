@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 const props = withDefaults(defineProps<{ homeOverlay?: boolean }>(), { homeOverlay: false });
 const page = usePage<any>();
 const menuOpen = ref(false);
@@ -9,6 +9,10 @@ const searchQuery = ref('');
 const searchInput = ref<HTMLInputElement | null>(null);
 const expandedCategories = ref<number[]>([]);
 const cartOpen = ref(Boolean(page.props.flash?.cartOpen));
+const cartItems = ref<any[]>([]);
+const cartSubtotal = ref(0);
+const cartUpdating = ref(new Set<number>());
+const cartUpdateError = ref('');
 const favoriteCount = ref(0);
 const ticker = ref<HTMLElement | null>(null);
 const headerPinned = ref(false);
@@ -53,7 +57,13 @@ const syncCartScrollLock = () => {
 };
 watch(cartOpen, syncCartScrollLock);
 const money = (amount: number) => (amount / 100).toLocaleString('uk-UA');
-const cartDiscount = () => page.props.cartPreview.items.reduce((sum:number, item:any) => sum + (item.discount_total || 0), 0);
+const syncCartPreview = (preview:any) => {
+  cartItems.value = structuredClone(preview?.items || []);
+  cartSubtotal.value = Number(preview?.subtotal || 0);
+};
+watch(() => page.props.cartPreview, syncCartPreview, { immediate: true, deep: true });
+const cartCount = computed(() => cartItems.value.reduce((sum:number, item:any) => sum + item.quantity, 0));
+const cartDiscount = () => cartItems.value.reduce((sum:number, item:any) => sum + (item.discount_total || 0), 0);
 const asset = (url?: string) => !url ? '' : url.startsWith('http') ? url : `/storage/${url}`;
 const itemImage = (item: any) => asset(item.variant.product.media?.find((m:any) => m.type === 'image')?.url || item.variant.product.image_url);
 const displaySku = (variant:any) => String(variant?.sku || '').replace(/-\d+(?:[.,]\d+)?$/u, '');
@@ -61,8 +71,77 @@ const showVariantSelector = (item:any) => !(
   item.variant.product.variants?.length === 1
   && /^Стандарт(?:н(?:ий|а|е))?$/iu.test(String(item.variant.product.variants[0]?.name || '').trim())
 );
-const setQuantity = (item:any, quantity:number) => router.put(`/cart/${item.variant.id}`, { quantity }, { preserveScroll: true });
-const setVariant = (item:any, variantId:number) => router.put(`/cart/${item.variant.id}/variant`, { variant_id: variantId }, { preserveScroll: true });
+const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '';
+const replaceCart = (payload:any) => {
+  cartItems.value = payload.items || [];
+  cartSubtotal.value = Number(payload.subtotal || 0);
+};
+const cartRequest = async (url:string, body:Record<string, unknown>) => {
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': csrfToken(),
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: JSON.stringify({ ...body, _cart_preview: true }),
+  });
+  if (!response.ok) throw new Error(`Cart update failed: ${response.status}`);
+  replaceCart(await response.json());
+};
+const markCartUpdating = (variantId:number, updating:boolean) => {
+  const next = new Set(cartUpdating.value);
+  updating ? next.add(variantId) : next.delete(variantId);
+  cartUpdating.value = next;
+};
+const setQuantity = async (item:any, quantity:number) => {
+  if (cartUpdating.value.has(item.variant.id) || quantity < 0) return;
+  const variantId = item.variant.id;
+  const previous = structuredClone({ items: cartItems.value, subtotal: cartSubtotal.value });
+  const ratio = item.original_total > 0 ? item.total / item.original_total : 1;
+  item.quantity = quantity;
+  item.original_total = item.variant.original_price_amount * quantity;
+  item.total = Math.round(item.original_total * ratio);
+  item.discount_total = item.original_total - item.total;
+  if (quantity === 0) cartItems.value = cartItems.value.filter((entry:any) => entry !== item);
+  cartSubtotal.value = cartItems.value.reduce((sum:number, entry:any) => sum + entry.total, 0);
+  cartUpdateError.value = '';
+  markCartUpdating(variantId, true);
+  try {
+    await cartRequest(`/cart/${variantId}`, { quantity });
+  } catch {
+    cartItems.value = previous.items;
+    cartSubtotal.value = previous.subtotal;
+    cartUpdateError.value = 'Не вдалося оновити кошик. Спробуйте ще раз.';
+  } finally {
+    markCartUpdating(variantId, false);
+  }
+};
+const setVariant = async (item:any, variantId:number) => {
+  const previousVariantId = item.variant.id;
+  if (variantId === previousVariantId || cartUpdating.value.has(previousVariantId)) return;
+  const replacement = item.variant.product.variants.find((variant:any) => variant.id === variantId);
+  if (!replacement) return;
+  const previous = structuredClone({ items: cartItems.value, subtotal: cartSubtotal.value });
+  const ratio = item.original_total > 0 ? item.total / item.original_total : 1;
+  item.variant = { ...replacement, product: item.variant.product };
+  item.original_total = replacement.original_price_amount * item.quantity;
+  item.total = Math.round(item.original_total * ratio);
+  item.discount_total = item.original_total - item.total;
+  cartSubtotal.value = cartItems.value.reduce((sum:number, entry:any) => sum + entry.total, 0);
+  cartUpdateError.value = '';
+  markCartUpdating(previousVariantId, true);
+  try {
+    await cartRequest(`/cart/${previousVariantId}/variant`, { variant_id: variantId });
+  } catch {
+    cartItems.value = previous.items;
+    cartSubtotal.value = previous.subtotal;
+    cartUpdateError.value = 'Не вдалося змінити довжину. Спробуйте ще раз.';
+  } finally {
+    markCartUpdating(previousVariantId, false);
+  }
+};
 const remove = (item:any) => router.delete(`/cart/${item.variant.id}`, { preserveScroll: true });
 const relatedVariant = (product:any) => product.variants?.find((variant:any) => variant.is_active && variant.stock_on_hand > variant.stock_reserved);
 const relatedImage = (product:any) => asset(product.media?.find((item:any) => item.type === 'image')?.url || product.image_url);
@@ -143,7 +222,7 @@ onUnmounted(() => {
       </Link>
       <button class="cart-trigger header-icon icon-with-count" aria-label="Кошик" @click="cartOpen = true">
         <svg viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-        <small>{{ page.props.cartCount || 0 }}</small>
+        <small>{{ cartCount }}</small>
       </button>
       <button class="menu-trigger mobile-menu-trigger header-icon" aria-label="Відкрити меню" @click="menuOpen = !menuOpen">
         <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
@@ -228,13 +307,13 @@ onUnmounted(() => {
         <span>Закрити</span><b aria-hidden="true">×</b>
       </button>
     </div>
-    <div v-if="!page.props.cartPreview.items.length" class="cart-drawer-empty"><p>У кошику ще немає прикрас.</p><button @click="cartOpen=false;menuOpen=true">Перейти до каталогу</button></div>
+    <div v-if="!cartItems.length" class="cart-drawer-empty"><p>У кошику ще немає прикрас.</p><button @click="cartOpen=false;menuOpen=true">Перейти до каталогу</button></div>
     <template v-else>
       <div class="cart-drawer-scroll">
       <div class="cart-drawer-body">
-        <article v-for="item in page.props.cartPreview.items" :key="item.variant.id" class="drawer-item">
+        <article v-for="item in cartItems" :key="item.variant.id" class="drawer-item">
           <img :src="itemImage(item)" :alt="item.variant.product.name" />
-          <div class="drawer-item-info" :class="{ 'no-variant-choice': !showVariantSelector(item) }"><Link :href="`/products/${item.variant.product.slug}`" @click="cartOpen=false">{{ item.variant.product.name }}</Link><small>Артикул {{ displaySku(item.variant) }}</small><label v-if="showVariantSelector(item)" class="cart-size">Довжина<select :value="item.variant.id" @change="setVariant(item, Number(($event.target as HTMLSelectElement).value))"><option v-for="variant in item.variant.product.variants" :key="variant.id" :value="variant.id" :disabled="!variant.is_active || variant.stock_on_hand <= variant.stock_reserved">{{ variant.name }}</option></select></label><div class="drawer-item-calculation"><span class="drawer-unit-price"><del v-if="item.discount_total">{{ money(item.original_total / item.quantity) }} ₴</del><b>{{ money(item.total / item.quantity) }} ₴</b></span><div class="qty"><button aria-label="Зменшити кількість" @click="setQuantity(item,item.quantity-1)">−</button><span>{{ item.quantity }}</span><button aria-label="Збільшити кількість" @click="setQuantity(item,item.quantity+1)" :disabled="item.quantity >= item.variant.stock_on_hand-item.variant.stock_reserved">+</button></div><strong>{{ money(item.total) }} ₴</strong></div></div>
+          <div class="drawer-item-info" :class="{ 'no-variant-choice': !showVariantSelector(item) }"><Link :href="`/products/${item.variant.product.slug}`" @click="cartOpen=false">{{ item.variant.product.name }}</Link><small>Артикул {{ displaySku(item.variant) }}</small><label v-if="showVariantSelector(item)" class="cart-size">Довжина<select :value="item.variant.id" :disabled="cartUpdating.has(item.variant.id)" @change="setVariant(item, Number(($event.target as HTMLSelectElement).value))"><option v-for="variant in item.variant.product.variants" :key="variant.id" :value="variant.id" :disabled="!variant.is_active || variant.stock_on_hand <= variant.stock_reserved">{{ variant.name }}</option></select></label><div class="drawer-item-calculation"><span class="drawer-unit-price"><del v-if="item.discount_total">{{ money(item.original_total / item.quantity) }} ₴</del><b>{{ money(item.total / item.quantity) }} ₴</b></span><div class="qty"><button aria-label="Зменшити кількість" :disabled="cartUpdating.has(item.variant.id)" @click="setQuantity(item,item.quantity-1)">−</button><span>{{ item.quantity }}</span><button aria-label="Збільшити кількість" @click="setQuantity(item,item.quantity+1)" :disabled="cartUpdating.has(item.variant.id) || item.quantity >= item.variant.stock_on_hand-item.variant.stock_reserved">+</button></div><strong>{{ money(item.total) }} ₴</strong></div></div>
           <button class="drawer-item-remove" aria-label="Видалити товар" @click="remove(item)">×</button>
         </article>
       </div>
@@ -249,7 +328,7 @@ onUnmounted(() => {
           </article>
         </div>
       </section>
-      <div class="cart-drawer-footer"><div v-if="cartDiscount()" class="drawer-discount"><span>Ваша знижка</span><b>− {{ money(cartDiscount()) }} ₴</b></div><div class="drawer-subtotal"><span>Разом</span><b>{{ money(page.props.cartPreview.subtotal) }} ₴</b></div><Link href="/checkout" class="button drawer-checkout" @click="cartOpen=false">Оформити замовлення</Link></div>
+      <div class="cart-drawer-footer"><p v-if="cartUpdateError" class="cart-update-error" role="alert">{{ cartUpdateError }}</p><div v-if="cartDiscount()" class="drawer-discount"><span>Ваша знижка</span><b>− {{ money(cartDiscount()) }} ₴</b></div><div class="drawer-subtotal"><span>Разом</span><b>{{ money(cartSubtotal) }} ₴</b></div><Link href="/checkout" class="button drawer-checkout" @click="cartOpen=false">Оформити замовлення</Link></div>
       </div>
     </template>
   </aside>

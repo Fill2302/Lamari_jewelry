@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\CartService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -76,13 +77,17 @@ class CartController extends Controller
         return back()->with(['success' => 'Прикрасу зі знижкою додано до кошика.', 'cartOpen' => true]);
     }
 
-    public function update(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse
+    public function update(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'quantity' => 'required|integer|min:0|max:10',
             'cart_open' => 'sometimes|boolean',
         ]);
         $cart->update($variant, $data['quantity']);
+
+        if ($request->boolean('_cart_preview')) {
+            return $this->cartJson($cart);
+        }
 
         if (array_key_exists('cart_open', $request->all()) && in_array($request->input('cart_open'), [false, 0, '0', 'false'], true)) {
             $request->session()->put('cartOpen', false);
@@ -93,11 +98,15 @@ class CartController extends Controller
         return back()->with('cartOpen', true);
     }
 
-    public function changeVariant(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse
+    public function changeVariant(Request $request, ProductVariant $variant, CartService $cart): RedirectResponse|JsonResponse
     {
         $data = $request->validate(['variant_id' => 'required|integer|exists:product_variants,id']);
         $replacement = ProductVariant::findOrFail($data['variant_id']);
         $cart->changeVariant($variant, $replacement);
+
+        if ($request->boolean('_cart_preview')) {
+            return $this->cartJson($cart);
+        }
 
         return back();
     }
@@ -107,5 +116,16 @@ class CartController extends Controller
         $cart->remove($variant->id);
 
         return back();
+    }
+
+    private function cartJson(CartService $cart): JsonResponse
+    {
+        $items = $cart->items();
+
+        return response()->json([
+            'items' => $items,
+            'subtotal' => collect($items)->sum('total'),
+            'count' => collect($items)->sum('quantity'),
+        ]);
     }
 }
